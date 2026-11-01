@@ -68,8 +68,24 @@ local base_panel = gui.panel(panel_width)
 local style = props['style.*.32']
 local colorback = style:match('back:(#%x%x%x%x%x%x)')
 local colorfore = style:match('fore:(#%x%x%x%x%x%x)') or '#000000'
+---------------------- color panel -----------------------
+local color_panel = gui.panel(panel_width)
+base_panel:add(color_panel, 'top', 0, false)
+event("ShowColor"):register(
+function(e, clr, alpha)
+	local w,h = color_panel:size()
+	if not clr then
+		if h~=0 then color_panel:size(0, 0) base_panel:resize(true) end
+	else
+		color_panel:set_background("#"..clr)
+		if h==0 then
+			local h_color_panel = tonumber(props['sidebar.color.panel.height']) or 20
+			color_panel:size(0, h_color_panel)
+			base_panel:resize(true)
+		end
+	end
+end)
 ----------------------------------------------------------
--- local tabs = gui.tabbar(base_panel)
 local tabs = base_panel:add_tabbar('top')
 if shell.fileexists(props['sidebar.iconed.tabs']) then
 	tabs:set_iconlib(props['sidebar.iconed.tabs'])
@@ -192,25 +208,7 @@ function MoveSideBar()
 	end
 end
 
--- function MoveSideBarLeft()
-	-- if tonumber(props['sidebar.win']) ~= 1 then
-		-- props['sidebar.position'] = 'left'
-		-- sidebar_position = 'left'
-		-- gui.set_panel()
-		-- gui.set_panel(sb_panel, 'left')
-		-- ResetTabsMenu()
-	-- end
--- end
 
--- function MoveSideBarRight()
-	-- if tonumber(props['sidebar.win']) ~= 1 then
-		-- props['sidebar.position'] = 'right' 
-		-- sidebar_position = 'right'
-		-- gui.set_panel()
-		-- gui.set_panel(sb_panel, 'right')
-		-- ResetTabsMenu()
-	-- end
--- end
 ------------------------------------------
 ResetTabsMenu()
 -- now show SideBar:

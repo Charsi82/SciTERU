@@ -1,4 +1,4 @@
-﻿// SciTE - Scintilla based Text Editor
+// SciTE - Scintilla based Text Editor
 /** @file SciTEProps.cxx
  ** Properties management.
  **/
@@ -82,7 +82,7 @@ void SciTEBase::SetImportMenu() {
 	}
 	if (!importFiles.empty()) {
 #ifdef RB_UserPropertiesFilesSubmenu
-		std::sort(importFiles.begin(), importFiles.end(), [](const auto& a, const auto& b) {
+		std::ranges::sort(importFiles, [](const auto& a, const auto& b) {
 			auto get_group = [](const std::wstring& s) -> int {
 				int ret = 0; // A -> a -> A/ -> a/
 				if (s.find(L'/') != std::wstring::npos) ret += 2;
@@ -95,7 +95,7 @@ void SciTEBase::SetImportMenu() {
 			if (ga != gb) return ga < gb;
 			return a < b;
 			});
-#endif
+#endif // RB_UserPropertiesFilesSubmenu
 		for (int stackPos = 0; stackPos < static_cast<int>(importFiles.size()) && stackPos < importMax; stackPos++) {
 			const int itemID = importCmdID + stackPos;
 			if (importFiles[stackPos].IsSet()) {
@@ -117,7 +117,7 @@ void SciTEBase::ImportMenu(int pos) {
 }
 
 void SciTEBase::SetLanguageMenu() {
-	for (int i = 0; i < 100; i++) {
+	for (int i = 0; i < maxLanguages; i++) {
 		DestroyMenuItem(menuLanguage, languageCmdID + i);
 	}
 	for (unsigned int item = 0; item < languageMenu.size(); item++) {
@@ -896,9 +896,13 @@ void SciTEBase::ReadProperties() {
 	wEditor.SetKeyWords(0, kw0.c_str());
 
 	for (int wl = 1; wl <= SA::KeywordsetMax; wl++) {
+#ifdef RB_BUILD
+		std::string kwk = std::format("keywords{}.", wl + 1);
+#else
 		std::string kwk = StdStringFromInteger(wl+1);
 		kwk += '.';
 		kwk.insert(0, "keywords");
+#endif // RB_BUILD
 		const std::string kw = props.GetNewExpandString(kwk, fileNameForExtension);
 		wEditor.SetKeyWords(wl, kw.c_str());
 	}
@@ -1020,8 +1024,11 @@ void SciTEBase::ReadProperties() {
 	//Writing caret.fore.$(FilePattern) into tmp_str
 	//And test for existing
 	if (!tmp_str.empty())
-		//wEditor.Call(SCI_SETCARETFORE, ColourFromString(tmp_str));
-		SetElementColour(SA::Element::Caret, tmp_str.c_str());
+	{
+		const SA::Colour colourElement = ColourAlphaFromString(tmp_str);
+		wEditor.SetElementColour(SA::Element::Caret, colourElement);
+		wOutput.SetElementColour(SA::Element::Caret, colourElement);
+	}
 	else
 		//!-end-[caret]
 #endif // RB_CARET
@@ -1037,8 +1044,9 @@ void SciTEBase::ReadProperties() {
 	//!-start-[caret]
 	tmp_str = props.GetNewExpandString("caret.width.", fileNameForExtension);
 	if (!tmp_str.empty()) {
-		wEditor.SetCaretWidth(IntFromHexByte(tmp_str));
-		wOutput.SetCaretWidth(IntFromHexByte(tmp_str));
+		const int caret_width = std::max(1, IntegerFromString(tmp_str, 1));
+		wEditor.SetCaretWidth(caret_width);
+		wOutput.SetCaretWidth(caret_width);
 	}
 	else {
 #endif // RB_CARET

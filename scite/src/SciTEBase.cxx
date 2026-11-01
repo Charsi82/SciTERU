@@ -318,6 +318,11 @@ SciTEBase::SciTEBase(Extension *ext) : apis(true), pwFocussed(&wEditor), extende
 	callTipAutomatic = false; //!-add-[BetterCalltips]
 #endif // RB_BTCT2
 
+#ifdef RB_BUFFNUMBER
+	props.Set("BufferNumber", "1"); //!-add-[BufferNumber]
+	props.Set("BuffersCount", "1"); //!-add-[BufferNumber]
+#endif // RB_BUFFNUMBER
+
 	quitting = false;
 	canUndo = false;
 	canRedo = false;
@@ -550,9 +555,8 @@ void SciTEBase::WorkerCommand(int cmd, Worker *pWorker) {
 #ifdef RB_SE
 //!-start-[SaveEnabled]
 void SciTEBase::CheckMenusSave() {
-	const bool bSaveAllEnabled = std::any_of(
-		buffers.buffers.begin(),
-		buffers.buffers.end(),
+	const bool bSaveAllEnabled = std::ranges::any_of(
+		buffers.buffers,
 		[](const auto& doc) { return doc.DocumentNotSaved(); });
 	EnableAMenuItem(IDM_SAVEALL, bSaveAllEnabled);
 	if (!CurrentBuffer()->ShouldNotSave() && !CurrentBuffer()->pFileWorker)
@@ -1484,9 +1488,9 @@ SA::Position SciTEBase::FindInTarget(const std::string &findWhatText, SA::Span r
 void SciTEBase::SetFindText(std::string_view sFind) {
 	findWhat = sFind;
 	props.Set("find.what", findWhat);
-#ifdef RB_OFP
+#ifdef RB_ON_FIND_PROP
 	if (extender) extender->OnFindProperty(findWhat.c_str());
-#endif // RB_OFP
+#endif // RB_ON_FIND_PROP
 }
 
 void SciTEBase::SetFind(std::string_view sFind) {
@@ -1922,11 +1926,11 @@ void SciTEBase::BookmarkSelectAll() {
 	}
 }
 
-GUI::Rectangle SciTEBase::GetClientRectangle() {
+GUI::Rectangle SciTEBase::GetClientRectangle() const noexcept {
 	return wContent.GetClientPosition();
 }
 
-void SciTEBase::Redraw() {
+void SciTEBase::Redraw() noexcept {
 	wSciTE.InvalidateAll();
 	wEditor.InvalidateAll();
 	wOutput.InvalidateAll();
@@ -4174,7 +4178,7 @@ void SciTEBase::MenuCommand(int cmdID, int source) {
 			ImportMenu(cmdID - importCmdID);
 		} else if (cmdID >= IDM_TOOLS && cmdID < IDM_TOOLS + toolMax) {
 			ToolsMenu(cmdID - IDM_TOOLS);
-		} else if (cmdID >= IDM_LANGUAGE && cmdID < IDM_LANGUAGE + 100) {
+		} else if (cmdID >= IDM_LANGUAGE && cmdID < IDM_LANGUAGE + maxLanguages) {
 			SetOverrideLanguage(cmdID - IDM_LANGUAGE);
 		} else if (cmdID >= SCI_START) {
 			PaneFocused().Call(static_cast<SA::Message>(cmdID));
@@ -4493,14 +4497,22 @@ void SciTEBase::Notify(SCNotification *notification) {
 
 #ifdef RB_ACI
 	//!-start-[autocompleteword.incremental]
-	case SA::Notification::AutoCUpdated/*SCN_AUTOCUPDATED*/:
+	case SA::Notification::AutoCUpdated:
 		if (props.GetInt("autocompleteword.incremental"))
 		{
 			StartAutoCompleteWord(false);
 		}
 		break;
-		//!-end-[autocompleteword.incremental]
+	//!-end-[autocompleteword.incremental]
 #endif // RB_ACI
+
+#ifdef RB_HSC
+	case SA::Notification::HotSpotChanged:
+		if (extender) {
+			extender->OnHotSpot(notification->position, notification->length);
+		}
+		break;
+#endif // RB_HSC
 
 	case SA::Notification::CharAdded:
 		if (extender)
@@ -4524,7 +4536,7 @@ void SciTEBase::Notify(SCNotification *notification) {
 		}
 #ifndef RB_EDDC // disabled because call from SetBuffersMenu()
 		CheckMenus();
-#endif
+#endif // RB_EDDC
 		SetWindowName();
 		SetBuffersMenu();
 		break;
@@ -4540,7 +4552,7 @@ void SciTEBase::Notify(SCNotification *notification) {
 		}
 #ifndef RB_EDDC // disabled because call from SetBuffersMenu()
 		CheckMenus();
-#endif
+#endif // RB_EDDC
 		SetWindowName();
 		SetBuffersMenu();
 		break;
@@ -4594,14 +4606,14 @@ void SciTEBase::Notify(SCNotification *notification) {
 
 #ifdef RB_MCH // ON CLICK
 		//!-start-[MouseClickHandled]
-	case SA::Notification::Click:
+	case SA::Notification::MouseClick:
 		if (extender) {
 			handled = extender->OnClick(notification->modifiers);
 			if (handled) {
 				if (notification->nmhdr.idFrom == IDM_RUNWIN)
-					wOutput.Call(SA::Message::Click /*SCI_SETMOUSECAPTURE*/, 0);
+					wOutput.Call(SA::Message::Click, 0);
 				else
-					wEditor.Call(SA::Message::Click /*SCI_SETMOUSECAPTURE*/, 0);
+					wEditor.Call(SA::Message::Click, 0);
 			}
 		}
 		break;
@@ -4611,20 +4623,23 @@ void SciTEBase::Notify(SCNotification *notification) {
 #ifdef RB_GMI
 		//!-start-[GoMessageImprovement]
 	case SA::Notification::HotSpotDoubleClick:
-	//case SA::Notification::HotSpotReleaseClick /*SCN_HOTSPOTRELEASECLICK*/:
+	//case SA::Notification::HotSpotReleaseClick:
 		if (extender) {
 			handled = extender->OnHotSpotReleaseClick(notification->modifiers);
 			if (handled) {
 				if (notification->nmhdr.idFrom == IDM_RUNWIN)
-					wOutput.Call(SA::Message::Click /*SCI_SETMOUSECAPTURE*/, 0);
+					wOutput.Call(SA::Message::Click, 0);
 				else
-					wEditor.Call(SA::Message::Click /*SCI_SETMOUSECAPTURE*/, 0);
+					wEditor.Call(SA::Message::Click, 0);
 			}
 		}
 		break;
 		//!-end-[GoMessageImprovement]
+#endif  // RB_GMI
+
+#ifdef RB_OMBU
 		//!-start-[GoMessageImprovement]
-	case SA::Notification::MouseButtonUp/*SCN_MOUSEBUTTONUP*/:
+	case SA::Notification::MouseButtonUp:
 		if (extender)
 			extender->OnMouseButtonUp(notification->modifiers);
 		if (preserveFocusOnEditor) {
@@ -4633,7 +4648,7 @@ void SciTEBase::Notify(SCNotification *notification) {
 		}
 		break;
 		//!-end-[GoMessageImprovement]
-#endif // RB_GMI
+#endif // RB_OMBU
 
 	case SA::Notification::UpdateUI:
 		UpdateUI(notification);
@@ -4799,26 +4814,19 @@ void SciTEBase::CheckMenus() {
 	EnableAMenuItem(IDM_MACROSTOPRECORD, recording);
 #ifdef RB_LangMenuChecker
 	//!-start-[LangMenuChecker]
-	static std::string last_lang = "";
+	static std::string last_lang{};
 	if (language != last_lang)
 	{
-		bool lang_changed = true;
-		for (size_t item = 0; item < languageMenu.size(); item++)
-		{
-			bool status = false;
-			const std::string fn = "x." + languageMenu[item].extension;
-			if (language == props.GetNewExpandString("lexer.", fn))
-			{
-				status = true;
-				last_lang = language;
-				lang_changed = true;
-			}
-			CheckAMenuItem(IDM_LANGUAGE + static_cast<int>(item), status);
-		}
-		if (lang_changed && extender)
+		last_lang = language;
+		if (extender)
 		{
 			extender->OnLanguage(language.c_str());
 		}
+	}
+	for (int item = 0; item < languageMenu.size(); item++) {
+		std::string fn = "x." + languageMenu[item].extension;
+		bool status = language == props.GetNewExpandString("lexer.", fn);
+		CheckAMenuItem(IDM_LANGUAGE + item, status);
 	}
 	//!-end-[LangMenuChecker]
 #endif // RB_LangMenuChecker
@@ -4945,25 +4953,83 @@ int SciTEBase::IsMenuItemEnabled(int cmd) {
 
 	return 1;
 }
-
+#if 0
 bool SciTEBase::GenerateMenuFrom(std::vector<MenuEx>& subMenu, std::string DataContextMenu)
 {
 	bool isAdded = false;
 	int item = 0;
-	std::replace(DataContextMenu.begin(), DataContextMenu.end(), '|', '\0');
+	std::ranges::replace(DataContextMenu, '|', '\0');
 	const char* beginDefinition = DataContextMenu.c_str();
 	const char* endDefinition = beginDefinition + DataContextMenu.length();
 	GenerateMenu(subMenu, beginDefinition, endDefinition, item, isAdded);
 	return isAdded;
 }
+#else
+bool SciTEBase::GenerateMenuFrom(std::vector<MenuEx>& subMenu, std::string&& DataContextMenu)
+{
+	bool isAdded = false;
+	constexpr const std::string_view svPopupBegin = "POPUPBEGIN";
+	constexpr const std::string_view svPopupEnd = "POPUPEND";
+	std::string_view caption{};
+	std::vector<size_t> popmenu_index{ 0 };
+	bool start = false;
+	for (auto item : DataContextMenu | std::views::split('|') | std::views::transform(
+		[](auto&& r) { return std::string_view(std::ranges::data(r), std::ranges::size(r));
+		}))
+	{
+		if (start) {
+			if (svPopupBegin == item) {
+				MenuEx& mnu = subMenu.emplace_back();
+				mnu.CreatePopUp();
+				subMenu[popmenu_index.back()].AddSubMenu(localiser.Text(caption), mnu);
+				popmenu_index.push_back(subMenu.size() - 1);
+			}
+			else if (svPopupEnd == item) {
+				if (caption.starts_with('@'))
+				{
+					caption.remove_prefix(1); 
+					int checkID = props.GetInt(caption);
+					subMenu[popmenu_index.back()].CheckRadio(checkID);
+				}
+				if (popmenu_index.size() > 1) popmenu_index.pop_back();
+			}
+			else {
+				if (caption.empty())
+				{
+					subMenu[popmenu_index.back()].Add();
+				}
+				else
+				{
+					int cmd = GetMenuCommandAsInt(std::string(item));
+					int item_state = IsMenuItemEnabled(cmd);
+					if (item_state && (cmd > IDM_TOOLS)) {
+						const std::string prefix = std::format("command.checked.{}.", cmd - IDM_TOOLS);
+						const std::string sval = props.GetNewExpandString(prefix, ExtensionFileName());
+						if (IntegerFromString(sval, 0)) ++item_state;
+					}
+					subMenu[popmenu_index.back()].Add(localiser.Text(caption).c_str(), cmd, item_state);
+				}
+				isAdded = true;
+			}
+		}
+		else {
+			caption = item;
+		}
+		start = !start;
+	}
+	return isAdded;
+}
+#endif
 
 void SciTEBase::GenerateMenu(std::vector<MenuEx>& subMenu, const char*& userContextItem,
 	const char*& endDefinition, int& item, bool& isAdded, int parent)
 {
 	static constexpr std::string_view svPopupBegin = "POPUPBEGIN";
 	static constexpr std::string_view svPopupEnd = "POPUPEND";
+	size_t radio_begin{};
 	while (userContextItem < endDefinition) {
-		const char* caption = userContextItem;
+		//const char* caption = userContextItem;
+		std::string_view caption = userContextItem;
 		userContextItem += strlen(userContextItem) + 1;
 		if (userContextItem < endDefinition) {
 			if (svPopupBegin == userContextItem) {
@@ -4971,11 +5037,17 @@ void SciTEBase::GenerateMenu(std::vector<MenuEx>& subMenu, const char*& userCont
 				item++;
 				MenuEx& mnu = subMenu.emplace_back();
 				mnu.CreatePopUp();
+				radio_begin = subMenu.size();
 				subMenu[parent].AddSubMenu(localiser.Text(caption), mnu);
 				GenerateMenu(subMenu, userContextItem, endDefinition, item, isAdded, item);
 			}
 			else if (svPopupEnd == userContextItem) {
 				userContextItem += std::size(svPopupEnd) + 1;
+				if (caption.starts_with('@'))
+				{
+					caption.remove_prefix(1);
+					subMenu[parent].CheckRadio(props.GetInt(caption));
+				}
 				break;
 			}
 			else {
@@ -4983,7 +5055,7 @@ void SciTEBase::GenerateMenu(std::vector<MenuEx>& subMenu, const char*& userCont
 				userContextItem += strlen(userContextItem) + 1;
 				int item_state = IsMenuItemEnabled(cmd);
 				if (item_state && (cmd > IDM_TOOLS)) {
-					const std::string prefix = "command.checked." + StdStringFromInteger(cmd - IDM_TOOLS) + ".";
+					const std::string prefix = std::format("command.checked.{}.", cmd - IDM_TOOLS);
 					const std::string sval = props.GetNewExpandString(prefix, ExtensionFileName());
 					if (IntegerFromString(sval, 0)) ++item_state;
 				}
@@ -5040,7 +5112,7 @@ void SciTEBase::ContextMenu(GUI::ScintillaWindow &wSource, GUI::Point pt, GUI::P
 /**
  * Ensure that a splitter bar position is inside the main window.
  */
-int SciTEBase::NormaliseSplit(int splitPos) {
+int SciTEBase::NormaliseSplit(int splitPos) noexcept {
 	const GUI::Rectangle rcClient = GetClientRectangle();
 	const int w = rcClient.Width();
 	const int h = rcClient.Height();

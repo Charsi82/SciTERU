@@ -8,10 +8,9 @@ languages 					Настройки для различных языков про�
 tools 						Скрипты и утилиты
 descript.ion 				В этом файле хранятся комментарии
 locale-ru.properties 		Файл русификации интерфейса
-SciTE.exe 					Главный файл программы
-lua54.dll 					Встроенный интепретатор Lua
+SciTE.exe 					Главный файл программы со встроенным интерпретатором Lua 5.5
 SciTEGlobal.properties 		Файл глобальных настроек интерфейса
 SciTEToolsMenu.properties 	Настройки меню Tools
 utils\lua.exe 				Внешний интерпретатор Lua
 utils\lua-format.exe 		утилита автоформатирования для Lua скриптов
-tools\LuaLib внешние 		библиотеки для Lua
+tools\LuaLib				Внешние библиотеки для Lua

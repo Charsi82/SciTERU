@@ -72,13 +72,12 @@ SIZE SizeButton(const GUI::Window &wButton) noexcept {
 }
 
 SIZE SizeText(HFONT hfont, GUI::gui_string_view text) noexcept {
-	HDC hdcMeasure = ::CreateCompatibleDC({});
-	HFONT hfontOriginal = SelectFont(hdcMeasure, hfont);
+	GdiDC dcMeasure;
+	HFONT hfontOriginal = SelectFont(dcMeasure.get(), hfont);
 	constexpr LONG big = 2000;
 	RECT rcText = {0, 0, big, big};
-	::DrawText(hdcMeasure, text.data(), static_cast<int>(text.length()), &rcText, DT_CALCRECT);
-	SelectFont(hdcMeasure, hfontOriginal);
-	::DeleteDC(hdcMeasure);
+	::DrawText(dcMeasure.get(), text.data(), static_cast<int>(text.length()), &rcText, DT_CALCRECT);
+	SelectFont(dcMeasure.get(), hfontOriginal);
 	return SIZE{ rcText.right - rcText.left, rcText.bottom - rcText.top, };
 }
 
@@ -606,9 +605,8 @@ void Strip::SetTheme() noexcept {
 	scale = USER_DEFAULT_SCREEN_DPI;
 	hTheme = ::OpenThemeData(Hwnd(), L"Window");
 	if (hTheme) {
-		HDC hdc = ::GetDC(Hwnd());
-		scale = ::GetDeviceCaps(hdc, LOGPIXELSX);
-		::ReleaseDC(Hwnd(), hdc);
+		GdiDC dc(Hwnd());
+		scale = ::GetDeviceCaps(dc.get(), LOGPIXELSX);
 		space = scale * 2 / USER_DEFAULT_SCREEN_DPI;
 		const HRESULT hr = ::GetThemePartSize(hTheme, {}, WP_SMALLCLOSEBUTTON, CBS_NORMAL,
 						      nullptr, TS_TRUE, &closeSize);
@@ -677,13 +675,12 @@ LRESULT Strip::CustomDraw(NMHDR *pnmh) noexcept {
 		const int xOffset = (((rcButton.right - rcButton.left) - rbmi.bmiHeader.biWidth) / 2) + 1;
 		const int yOffset = (((rcButton.bottom - rcButton.top) - rbmi.bmiHeader.biHeight) / 2);
 
-		HDC hdcBM = ::CreateCompatibleDC({});
-		HBITMAP hbmOriginal = SelectBitmap(hdcBM, hBitmap);
+		GdiDC dcBM;
+		HBITMAP hbmOriginal = SelectBitmap(dcBM.get(), hBitmap);
 		::GdiTransparentBlt(pcd->hdc, xOffset, yOffset,
 				 rbmi.bmiHeader.biWidth, rbmi.bmiHeader.biHeight,
-				 hdcBM, 0, 0, rbmi.bmiHeader.biWidth, rbmi.bmiHeader.biHeight, colourTransparent);
-		SelectBitmap(hdcBM, hbmOriginal);
-		::DeleteDC(hdcBM);
+				 dcBM.get(), 0, 0, rbmi.bmiHeader.biWidth, rbmi.bmiHeader.biHeight, colourTransparent);
+		SelectBitmap(dcBM.get(), hbmOriginal);
 
 		if (pcd->uItemState & CDIS_FOCUS) {
 			// Draw focus rectangle
@@ -1741,9 +1738,9 @@ void UserStrip::Close() {
 	Strip::Close();
 	if (pSciTEWin)
 		pSciTEWin->UserStripClosed();
-#ifdef RB_UserStripClose
+#ifdef RB_USERSTRIP_CLOSE
 	if (extender) extender->OnUserStrip(-1, 0);
-#endif // RB_UserStripClose
+#endif // RB_USERSTRIP_CLOSE
 }
 
 void UserStrip::Size() {

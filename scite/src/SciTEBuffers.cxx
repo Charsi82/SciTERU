@@ -1,4 +1,4 @@
-﻿// SciTE - Scintilla based Text Editor
+// SciTE - Scintilla based Text Editor
 /** @file SciTEBuffers.cxx
  ** Buffers and jobs management.
  **/
@@ -134,7 +134,7 @@ void Buffer::CompleteStoring() noexcept {
 	SetTimeFromFile();
 }
 
-void Buffer::AbandonAutomaticSave() noexcept {
+void Buffer::AbandonAutomaticSave() const noexcept {
 	if (pFileWorker && !pFileWorker->IsLoading()) {
 		const FileStorer *pFileStorer = dynamic_cast<FileStorer *>(pFileWorker.get());
 		if (pFileStorer && !pFileStorer->visibleProgress) {
@@ -341,7 +341,7 @@ BufferIndex BufferList::StackPrev() noexcept {
 	return stack[stackcurrent];
 }
 
-void BufferList::MoveToStackTop(BufferIndex index) {
+void BufferList::MoveToStackTop(BufferIndex index) noexcept {
 	// shift top chunk of stack down into the slot that index occupies
 	bool move = false;
 	for (BufferIndex i = length - 1; i > 0; --i) {
@@ -533,7 +533,7 @@ void SciTEBase::SetDocumentAt(BufferIndex index, bool updateStack) {
 	SetBuffersMenu();
 #ifndef RB_EDDC // disabled because call from SetBuffersMenu()
 	CheckMenus();
-#endif
+#endif // RB_EDDC
 	UpdateStatusBar(true);
 
 	if (extender) {
@@ -1310,9 +1310,10 @@ GUI::gui_string BufferTitle([[maybe_unused]] int pos, const Buffer &buffer, Titl
 		const GUI::gui_string sHotKey = GUI_TEXT("&") + sPos + GUI_TEXT(" ");
 		if (destination == Title::menu) {
 			title = sHotKey;	// hotkey 1..0
-#ifdef RB_TMF
-			Substitute(title, GUI_TEXT(" "), GUI_TEXT(": "));
-#endif // RB_TMF
+#ifdef RB_BUFFERS_MENU
+			if (props.GetInt("menu.buffer.colon", 1) == 1)
+				Substitute(title, GUI_TEXT(" "), GUI_TEXT(": "));
+#endif // RB_BUFFERS_MENU
 		} else {
 			if (props.GetInt("tabbar.hide.index") == 0) {
 #if defined(_WIN32)
@@ -1330,11 +1331,14 @@ GUI::gui_string BufferTitle([[maybe_unused]] int pos, const Buffer &buffer, Titl
 		title += localiser.Text("Untitled");
 	} else {
 		if (destination == Title::menu) {
-#ifdef RB_TMF
-			title += EscapeFilePath(buffer.file.Name(), Title::menu);
+#ifdef RB_BUFFERS_MENU
+			if(props.GetInt("menu.buffer.fullpath") == 0)
+				title += EscapeFilePath(buffer.file.Name(), Title::menu);
+			else
+				title += EscapeFilePath(buffer.file, Title::menu);
 #else
 			title += AbbreviateWithTilde(EscapeFilePath(buffer.file, destination));
-#endif // RB_TMF
+#endif // RB_BUFFERS_MENU
 			
 		} else {
 			title += EscapeFilePath(buffer.file.Name(), destination);

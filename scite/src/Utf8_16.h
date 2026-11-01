@@ -57,7 +57,8 @@ public:
 }
 
 #ifdef RB_UTF8AC
-bool Has_UTF8_Char(const char* buf, size_t size) noexcept; //!-add-[utf8.auto.check]
+//bool Has_UTF8_Char(const char* buf, size_t size) noexcept; //!-add-[utf8.auto.check]
+bool Has_UTF8_Char(std::string_view s) noexcept; //!-add-[utf8.auto.check]
 #endif // RB_UTF8AC
 
 #endif

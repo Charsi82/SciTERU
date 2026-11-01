@@ -91,16 +91,21 @@ return function(tabs, panel_width, colorback, colorfore)
 	----------------------------------------------------------
 	-- Show Current Colour
 	----------------------------------------------------------
-	function SetMemoColour(colour)
-		local colour = colour:match('^%x%x%x%x%x%x$') or colour:match('^0x(%x%x%x%x%x%x)$') or colour:match('^%x%x%x%x%x%x%x%x$')
+	function SetMemoColour(scolour)
+		local colour = scolour:match('^(%x%x%x%x%x%x)$') or scolour:match('^0x(%x%x%x%x%x%x)$')
+		if not colour then
+			colour = scolour:match('^0x%x%x(%x%x%x%x%x%x)$') or scolour:match('^(%x%x%x%x%x%x)%x%x$')
+		end
 		if colour then
 			-- Set colour's value HEX
-			memo_path:set_memo_colour("", "#" .. colour)
+			-- memo_path:set_memo_colour("", "#" .. scolour)
+			event("ShowColor"):trigger(colour)
 		else
 			-- Set default colour
-			local def_bg = editor.StyleBack[32]
+--[[			local def_bg = editor.StyleBack[32]
 			local rgb_hex = string.format('#%06X', def_bg)
-			memo_path:set_memo_colour("", rgb_hex)
+			memo_path:set_memo_colour("", rgb_hex)]]
+			event("ShowColor"):trigger()
 		end
 	end
 
@@ -347,8 +352,7 @@ return function(tabs, panel_width, colorback, colorfore)
 
 	-- crc_type from {'md5', 'sha1', 'sha256', 'sha512'}
 	local function calc_crc(path, crc_type)
-		-- path = path
-		local file = io.open(path:from_utf8(0), "rb")
+		local file<close> = io.open(path, "rb")
 		if file then
 			local func = shell['calc_' .. crc_type]
 			if type(func) == 'function' then
@@ -356,7 +360,6 @@ return function(tabs, panel_width, colorback, colorfore)
 			else
 				print('calc_crc: function not found for "' .. crc_type .. '"')
 			end
-			file:close()
 		else
 			print("can't open file", path)
 		end
@@ -462,7 +465,7 @@ return function(tabs, panel_width, colorback, colorfore)
 		L'LuaSyntax'..'|FileMan_LuaSyntax',
 		L'LuaSyntax_all'..'|FileMan_LuaSyntax_all',
 		'', -- separator
-		'POPUPBEGIN|'..L'Calc CRC', -- submenu
+		L'Calc CRC'..'|POPUPBEGIN', -- submenu
 			L'Calc MD5'..'\tAlt+L|FileMan_CalcMD5',
 			L'Calc SHA1'..'|FileMan_CalcSHA1',
 			L'Calc SHA-256'..'|FileMan_CalcSHA256',

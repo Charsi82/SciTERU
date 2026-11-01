@@ -39,7 +39,7 @@ local function GetSortDirection()
 	end
 end
 
-local sel_text = editor:GetSelText()
+local sel_text = GetSelectedText()
 local sel_start = editor.SelectionStart
 local sel_end = editor.SelectionEnd
 if sel_text ~= '' then
@@ -52,7 +52,7 @@ if sel_text ~= '' then
 		-- сортируем строки в таблице
 		table.sort(lines_tbl, CompareTwoLines)
 		-- соединяем все строки из таблицы вместе
-		local out_text = table.concat(lines_tbl, '\n')..'\n'
+		local out_text = table.concat(lines_tbl, '\n')
 		editor:ReplaceSel(out_text)
 	end
 end

@@ -539,10 +539,10 @@ protected:
 	void SizeSubWindows() override;
 	bool UpdateOutputSize();
 
-	GtkWidget *MenuItemFromAction(int itemID);
+	GtkWidget *MenuItemFromAction(int itemID) noexcept;
 	void SetMenuItem(int menuNumber, int position, int itemID,
 	                         const char *text, const char *mnemonic = 0) override;
-	void DestroyMenuItem(int menuNumber, int itemID) override;
+	void DestroyMenuItem(int menuNumber, int itemID) noexcept override;
 	void CheckAMenuItem(int wIDCheckItem, bool val) override;
 	void EnableAMenuItem(int wIDCheckItem, bool val) override;
 	void CheckMenusClipboard() override;
@@ -596,7 +596,7 @@ protected:
 	void Replace() override;
 	void FindReplaceResponse(int responseID);
 	void FindReplace(bool replace) override;
-	void DestroyFindReplace() override;
+	void DestroyFindReplace() noexcept override;
 	void GoLineDialog() override;
 	void AbbrevDialog() override;
 	void TabSizeDialog() override;
@@ -1247,11 +1247,11 @@ void SciTEGTK::SizeSubWindows() {
 }
 
 // Find the menu item with a particular ID so that it can be enable, disabled, set or hidden.
-GtkWidget *SciTEGTK::MenuItemFromAction(int itemID) {
+GtkWidget *SciTEGTK::MenuItemFromAction(int itemID) noexcept {
 	std::map<int, GtkWidget *>::iterator it;
 	it = mapMenuItemFromId.find(itemID);
 	if (it == mapMenuItemFromId.end())
-		return 0;
+		return nullptr;
 	return it->second;
 }
 
@@ -1305,7 +1305,7 @@ void SciTEGTK::SetMenuItem(int, int, int itemID, const char *text, const char *m
 	}
 }
 
-void SciTEGTK::DestroyMenuItem(int, int itemID) {
+void SciTEGTK::DestroyMenuItem(int, int itemID) noexcept {
 	// On GTK menu items are just hidden rather than destroyed as they can not be recreated in the middle of a menu
 	// The menuNumber is ignored as all menu items in GTK can be found from the root of the menu tree
 
@@ -2127,6 +2127,9 @@ void SciTEGTK::FindInFilesCmd() {
 		jobQueue.SetCancelFlag(false);
 		jobQueue.SetExecuting(true);
 		CheckMenus();
+		if (jobQueue.ClearBeforeExecute()) {
+			wOutput.ClearAll();
+		}
 		if (scrollOutput)
 			wOutput.GotoPos(wOutput.TextLength());
 		page->positionEnd = wOutput.CurrentPos();
@@ -2955,7 +2958,7 @@ void SciTEGTK::FindReplace(bool replace) {
 	dlgFindReplace.Display(PWidget(wSciTE), false);
 }
 
-void SciTEGTK::DestroyFindReplace() {
+void SciTEGTK::DestroyFindReplace() noexcept {
 	dlgFindReplace.Destroy();
 }
 

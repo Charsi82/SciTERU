@@ -14,7 +14,7 @@ add selected text to SciTE Abbreviation, enter the abbreviature in a dialog
 --]]-------------------------------------------------
 require 'shell'
 
-local sel_text = editor:GetSelText()
+local sel_text = GetSelectedText()
 if #sel_text < 10 then return end --ограничим минимум длины строки для аббревиатуры
 
 local title = scite.GetTranslation("Abbreviation")

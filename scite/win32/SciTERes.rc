@@ -6,14 +6,15 @@
 
 #include "SciTE_RB_defs.h"
 #include "SciTE.h"
-
-SciTE ICON SciBall.ico
-IDI_BUSY ICON Busy.ico
 #ifdef RB_BUILD
+SciTE ICON SciBallRu.ico
+#else
+SciTE ICON SciBall.ico
 SciTEfile ICON "SciTE-file.ico" //!-add-[NewIcons]
 SciTEses ICON "SciTE-ses.ico" //!-add-[NewIcons]
 SciTExmas ICON "SciTExmas.ico" //!-add-[NewIcons]
 #endif // RB_BUILD
+IDI_BUSY ICON Busy.ico
 
 1 RT_MANIFEST SciTE.exe.manifest
 

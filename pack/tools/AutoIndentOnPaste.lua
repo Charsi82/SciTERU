@@ -43,7 +43,7 @@ AddEventHandler("OnKey", function(key, shift, ctrl, alt, char)
 end)
 
 AddEventHandler("OnMenuCommand", function(msg, source)
-	if editor.Focus and msg == IDM_PASTE then
+	if msg == IDM_PASTE and editor.Focus then
 		OnPaste()
 	end
 end)

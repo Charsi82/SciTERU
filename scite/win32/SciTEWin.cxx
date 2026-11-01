@@ -1,4 +1,4 @@
-﻿// SciTE - Scintilla based Text Editor
+// SciTE - Scintilla based Text Editor
 /** @file SciTEWin.cxx
  ** Main code for the Windows version of the editor.
  **/
@@ -566,10 +566,9 @@ void SciTEWin::GetWindowPosition(int *left, int *top, int *width, int *height, i
 
 int SciTEWin::GetScaleFactor() noexcept {
 	// Only called at startup, so just use the default for a DC
-	HDC hdcMeasure = ::CreateCompatibleDC({});
-	const int scale = ::GetDeviceCaps(hdcMeasure, LOGPIXELSY) * 100 / 96;
-	::DeleteDC(hdcMeasure);
-	return scale;
+	GdiDC dcMeasure;
+	constexpr int percent = 100;
+	return ::GetDeviceCaps(dcMeasure.get(), LOGPIXELSY) * percent / USER_DEFAULT_SCREEN_DPI;
 }
 
 bool SciTEWin::SetScaleFactor(int scale) {
@@ -931,6 +930,8 @@ void SciTEWin::Command(WPARAM wParam, LPARAM lParam) {
 				case IDM_COPY:
 					::SendMessage(wWithFocus, WM_COPY, 0, 0);
 					return;
+				default:
+					break;
 				}
 			}
 		}
@@ -1350,9 +1351,15 @@ DWORD SciTEWin::ExecuteOne(const Job &jobToRun) {
 						// Convert OEM output to ANSI
 						if (props.GetInt("output.code.page.oem2ansi")) {
 							if (props.GetInt("character.set") == 204) {
-								::OemToCharBuffA(&buffer[0], &buffer[0], bytesRead);
+								::OemToCharBuffA(buffer.data(), buffer.data(), bytesRead);
 							}
 						}
+						if (Has_UTF8_Char(std::string_view(buffer.data(), bytesRead)))
+						{
+							std::string src(buffer.data(), bytesRead);
+							std::string s = GUI::ConvertFromUTF8(src, props.GetInt("convert.code.page", 1251));
+							OutputAppendStringSynchronised(s);
+						} else
 						//!-end-[oem2ansi]
 #endif // RB_OEM2ANSI
 
@@ -1848,7 +1855,7 @@ void SciTEWin::Run(const GUI::gui_char *cmdLine) {
 /**
  * Draw the split bar.
  */
-void ContentWin::Paint(HDC hDC, GUI::Rectangle) {
+void ContentWin::Paint(HDC hDC, GUI::Rectangle) noexcept {
 	const GUI::Rectangle rcInternal = GetClientPosition();
 
 	const int heightClient = rcInternal.Height();
@@ -2206,11 +2213,11 @@ LRESULT SciTEWin::KeyDown(WPARAM wParam) {
 			if (commandNum != -1) {
 				// its possible that the command is for scintilla directly
 				// all scintilla commands are larger then 2000
-#ifdef RB_ToolsMax
+#ifdef RB_TOOLS_MAX
 				if (commandNum < 2000 || (commandNum > IDM_TOOLS && commandNum < IDM_TOOLS + toolMax)) { //!-change-[ToolsMax]
 #else
 				if (commandNum < 2000) {
-#endif //RB_ToolsMax
+#endif //RB_TOOLS_MAX
 					SciTEBase::MenuCommand(commandNum);
 				} else {
 					PaneFocused().Call(static_cast<SA::Message>(commandNum));
@@ -2845,6 +2852,18 @@ void MenuEx::RemoveItems(int fromID, int toID/*-1*/) const {
 				::DeleteMenu(hMenu, i, MF_BYPOSITION);
 		}
 	}
+}
+
+void MenuEx::CheckRadio(int checkID) const
+{
+	HMENU hMenu = reinterpret_cast<HMENU>(GetID());
+	::CheckMenuRadioItem(hMenu, 0, Count() - 1, std::clamp(checkID, 0, Count() - 1), MF_BYPOSITION);
+}
+
+int MenuEx::Count() const
+{
+	HMENU hMenu = reinterpret_cast<HMENU>(GetID());
+	return GetMenuItemCount(hMenu);
 }
 //!-end-[ExtendedContextMenu]
 #endif // RB_SUBMENU || RB_ExtContextMenu

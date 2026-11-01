@@ -1,4 +1,4 @@
-#include <errno.h>
+﻿#include <errno.h>
 #include <chrono>
 #include "GUI.h"
 #include "lua.hpp"
@@ -87,6 +87,46 @@ namespace {
 #endif
 // ============ STRING ==================================
 namespace {
+	const char* utf8_decode(const char* s, lua_Unsigned* val) {
+		const lua_Unsigned limits[] =
+		{ ~(lua_Unsigned)0, 0x80, 0x800, 0x10000u, 0x200000u, 0x4000000u };
+		unsigned int c = (unsigned char)s[0];
+		lua_Unsigned res = 0;
+		int count = 0;                     /* число прочитанных доп. байт */
+		if (c < 0x80)
+			res = c;
+		else {
+			for (; c & 0x40; c <<= 1) {
+				unsigned int cc = (unsigned char)s[++count];
+				if ((cc & 0xC0) != 0x80)
+					return NULL;
+				res = (res << 6) | (cc & 0x3F);
+			}
+			res |= ((lua_Unsigned)(c & 0x7F) << (count * 5));
+			if (count > 5 || res > 0x10FFFFu || res < limits[count])
+				return nullptr;
+		}
+		if (val) *val = res;
+		return s + count + 1;              /* s[0] + count доп. байт */
+	}
+
+	int lua_string_utf8_reverse(lua_State* L) {
+		size_t len{};
+		const char* s = luaL_checklstring(L, 1, &len);
+		const char* end = s + len;
+		while (s < end) {
+			lua_Unsigned code{};
+			const char* next = utf8_decode(s, &code);
+			if (next == nullptr)
+				next = s + 1;
+			lua_pushfstring(L, "%U", code);
+			lua_insert(L, 2);
+			s = next;
+		}
+		lua_concat(L, lua_gettop(L) - 1);
+		return 1;
+	}
+
 	int lua_string_from_utf8(lua_State* L) {
 		if (lua_gettop(L) != 2) luaL_error(L, "Wrong arguments count for string.from_utf8");
 		const std::string s = luaL_checkstring(L, 1);
@@ -127,12 +167,13 @@ namespace {
 		return 1;
 	}
 
-	int lua_string_utf8len(lua_State* L) {
+	int lua_string_utf8_len(lua_State* L) {
 		const char* str = luaL_checkstring(L, 1);
 		GUI::gui_string wstr = GUI::StringFromUTF8(str);
 		lua_pushinteger(L, wstr.length());
 		return 1;
 	}
+
 }
 // --------------------------------------------------------------
 #ifdef _WIN32
@@ -564,7 +605,8 @@ void lua_utf8_register_libs(lua_State* L) {
 		{"from_utf8",	lua_string_from_utf8	},
 		{"utf8upper",	lua_string_utf8_to_upper},
 		{"utf8lower",	lua_string_utf8_to_lower},
-		{"utf8len",		lua_string_utf8len		},
+		{"utf8len",		lua_string_utf8_len		},
+		{"utf8reverse",	lua_string_utf8_reverse },
 		{NULL,			NULL					}
 	};
 #if LUA_VERSION_NUM < 502

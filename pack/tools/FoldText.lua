@@ -86,8 +86,12 @@ and
   fold.text.ext=txt,doc
 --]]----------------------------------------------------
 
-local num_pos = ""
-local fold_text_outline = props["fold.text.outline"]
+local NUM_POS_UNKNOWN = 0
+local NUM_POS_START = 1
+local NUM_POS_END = 2
+
+local num_pos = NUM_POS_UNKNOWN
+local fold_text_outline = props["fold.text.outline"]:sub(1, 1)
 if fold_text_outline == "" then fold_text_outline = "*" end
 
 local function set_level(line_num, level, fold)
@@ -102,47 +106,46 @@ end
 
 local function get_level(line_num)
 	local line = editor:GetLine(line_num)
-	if line ~= nil then
-		local outline
+	if line then
 		if fold_text_outline ~= "1" then
 			-- chars (e.g. "*** Chapter Two")
-			outline = string.match (line, "^%s*(%"..fold_text_outline.."+)")
-			if outline ~= nil then
-				return string.len(outline)
-			end
+			local outline = string.match (line, "^%s*(%"..fold_text_outline.."+)")
+			if outline then return #outline end
 		else
 			-- number (e.g. "Chapter 2.3.1" or "3.1 Header")
-			local _, level
-			level = 0
-			if num_pos == "start" or num_pos == "" then
-				outline = string.match(line,"^%s*([%d%.]+)")
-				if outline ~= nil then
-					_, level = string.gsub(outline, "%d+", "")
+			if num_pos == NUM_POS_START or num_pos == NUM_POS_UNKNOWN then
+				local outline = string.match(line, "^%s*([%d%.]+)")
+				if outline then
+					local _, level = string.gsub(outline, "%d+", "")
+					if level > 0 then
+						num_pos = NUM_POS_START
+						return level
+					end
 				end
-				if level > 0 then num_pos = "start" end
 			end
-			if num_pos == "end" or num_pos == "" then
-				outline = string.match(line,"%s([%d%.]+)%s*$")
-				if outline ~= nil then
-					_, level = string.gsub(outline, "%d+", "")
+			if num_pos == NUM_POS_END or num_pos == NUM_POS_UNKNOWN then
+				local outline = string.match(line, "%s([%d%.]+)%s*$")
+				if outline then
+					local _, level = string.gsub(outline, "%d+", "")
+					if level > 0 then
+						num_pos = NUM_POS_END
+						return level
+					end
 				end
-				if level > 0 then num_pos = "end" end
 			end
-			if level > 0 then return level end
 		end
 	end
-	return nil
 end
 
 local function fold()
-	num_pos = ""
+	num_pos = NUM_POS_UNKNOWN
 	local current_level = 0
-	for i = 0, editor.LineCount-1 do
+	for i = 0, editor.LineCount - 1 do
 		local new_level = get_level(i)
 		if new_level == nil then
 			set_level(i, current_level, false)
 		else
-			set_level(i, new_level-1, true)
+			set_level(i, new_level - 1, true)
 			current_level = new_level
 		end
 	end
@@ -156,3 +159,4 @@ end
 
 AddEventHandler("OnOpen", try_fold)
 AddEventHandler("OnSave", try_fold)
+AddEventHandler("TryFold", try_fold)

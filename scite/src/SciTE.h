@@ -9,18 +9,18 @@
 #define SCITE_H
 
 // Version numbers and dates
-#define VERSION_SCITE "5.6.7"
-#define VERSION_WORDS 5, 6, 7, 0
-#define COPYRIGHT_DATES "December 1998-September 2026"
+#define VERSION_SCITE "5.6.8"
+#define VERSION_WORDS 5, 6, 8, 0
+#define COPYRIGHT_DATES "December 1998-October 2026"
 #define COPYRIGHT_YEARS "1998-2026"
-#define VERSION_SCINTILLA "5.6.7"
-#define VERSION_LEXILLA "5.5.4"
+#define VERSION_SCINTILLA "5.6.8"
+#define VERSION_LEXILLA "5.5.5"
 
 // Menu IDs.
 // These are located 100 apart. No one will want more than 100 in each menu ;)
 #define IDM_MRUFILE			1000
 
-#ifdef RB_ToolsMax
+#ifdef RB_TOOLS_MAX
 #define IDM_TOOLS			9000
 #else
 #define IDM_TOOLS			1100

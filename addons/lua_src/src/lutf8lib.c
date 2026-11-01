@@ -1,4 +1,4 @@
-/*
+﻿/*
 ** $Id: lutf8lib.c $
 ** Standard library for UTF-8 manipulation
 ** See Copyright Notice in lua.h
@@ -267,7 +267,6 @@ static int iter_codes (lua_State *L) {
   lua_pushinteger(L, 0);
   return 3;
 }
-
 
 /* pattern to match a single UTF-8 character */
 #define UTF8PATT	"[\0-\x7F\xC2-\xFD][\x80-\xBF]*"

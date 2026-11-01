@@ -65,8 +65,8 @@ local function IdenticalTextFinder()
 	if current_pos == store_pos then return end
 	store_pos = current_pos
 
-	local cur_text = editor:GetSelText()
-	if cur_text:find('^%s+$') then return end
+	local cur_text = GetSelectedText()
+	if cur_text:find('%S') then return end
 	local find_flags = SCFIND_MATCHCASE
 	if cur_text == '' then
 		cur_text = GetCurrentWord()

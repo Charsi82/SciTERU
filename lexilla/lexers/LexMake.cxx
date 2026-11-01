@@ -72,9 +72,9 @@ class LexerMakeFile : public DefaultLexer {
 	WordList directives;
 	OptionsMake options;
 	OptionSetMake osMake;
-#ifdef RB_LMF
+#ifdef RB_LEXER_MAKEFILE
 	unsigned int vars{ SCE_MAKE_DEFAULT };
-#endif
+#endif // RB_LEXER_MAKEFILE
 public:
 	LexerMakeFile() :
 		DefaultLexer("makefile", SCLEX_MAKEFILE, lexicalClasses, std::size(lexicalClasses)) {
@@ -141,9 +141,9 @@ void LexerMakeFile::ColouriseMakeLine(
 	Sci_PositionU i = 0;
 	Sci_Position lastNonSpace = -1;
 	unsigned int state = SCE_MAKE_DEFAULT;
-#ifdef RB_LMF
+#ifdef RB_LEXER_MAKEFILE
 	if (vars > 0) state = SCE_MAKE_IDENTIFIER;
-#endif // RB_LMF
+#endif // RB_LEXER_MAKEFILE
 	bool bSpecial = false;
 
 	// check for a tab character in column 0 indicating a command
@@ -175,11 +175,11 @@ void LexerMakeFile::ColouriseMakeLine(
 			}
 		}
 	}
-#ifdef RB_LMF
+#ifdef RB_LEXER_MAKEFILE
 	int varCount = vars;
 #else
 	int varCount = 0;
-#endif // RB_LMF
+#endif // RB_LEXER_MAKEFILE
 	char previous = 0;
 	while (i < lengthLine) {
 		if (lineBuffer[i] == '#' && !bCommand && (varCount == 0) && (previous != '\\')) {
@@ -221,7 +221,7 @@ void LexerMakeFile::ColouriseMakeLine(
 		previous = lineBuffer[i];
 		i++;
 	}
-#ifdef RB_LMF
+#ifdef RB_LEXER_MAKEFILE
 	vars = varCount;
 	std::string_view tmp{ lineBuffer };
 	Sci_PositionU eol_size = 0;
@@ -256,7 +256,7 @@ void LexerMakeFile::ColouriseMakeLine(
 	else {
 		styler.ColourTo(endPos, SCE_MAKE_DEFAULT);
 	}
-#endif // RB_LMF
+#endif // RB_LEXER_MAKEFILE
 }
 
 void LexerMakeFile::Lex(Sci_PositionU startPos, Sci_Position length, int /* initStyle */, IDocument *pAccess) {

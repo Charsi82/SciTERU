@@ -89,11 +89,21 @@ const LexicalClass lexicalClasses[] = {
 
 // Options used for LexerLua
 struct OptionsLua {
+
+#ifdef RB_LEXER_LUA_OPTFOLD
+	bool fold = true;
+#endif // RB_LEXER_LUA_OPTFOLD
+
 	bool foldCompact = true;
 };
 
 struct OptionSetLua : public OptionSet<OptionsLua> {
 	OptionSetLua() {
+
+#ifdef RB_LEXER_LUA_OPTFOLD
+		DefineProperty("fold",         &OptionsLua::fold);
+#endif // RB_LEXER_LUA_OPTFOLD
+
 		DefineProperty("fold.compact", &OptionsLua::foldCompact);
 
 		DefineWordListSets(luaWordListDesc);
@@ -600,6 +610,11 @@ void LexerLua::Lex(Sci_PositionU startPos, Sci_Position length, int initStyle, I
 }
 
 void LexerLua::Fold(Sci_PositionU startPos_, Sci_Position length, int initStyle, IDocument *pAccess) {
+
+#ifdef RB_LEXER_LUA_OPTFOLD
+	if (!options.fold) return;
+#endif // RB_LEXER_LUA_OPTFOLD
+
 	LexAccessor styler(pAccess);
 	const Sci_Position startPos = startPos_;
 	const Sci_Position lengthDoc = startPos + length;

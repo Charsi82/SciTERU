@@ -1,4 +1,4 @@
-﻿// SciTE - Scintilla based Text Editor
+// SciTE - Scintilla based Text Editor
 /** @file SciTEBase.h
  ** Definition of platform independent base class of editor.
  **/
@@ -15,7 +15,8 @@ extern const GUI::gui_char propGlobalFileName[];
 extern const GUI::gui_char propAbbrevFileName[];
 
 constexpr int IntFromTwoShorts(short a, short b) noexcept {
-	return a | (b << 16);
+	constexpr short shortBits = 16;
+	return a | (b << shortBits);
 }
 
 #if defined (RB_SUBMENU) || defined (RB_ExtContextMenu)
@@ -32,6 +33,8 @@ public:
 	void CreatePopUp();
 	void Destroy() noexcept;
 	void Show(GUI::Point pt, const GUI::Window& w);
+	void CheckRadio(int checkID) const;
+	int Count() const;
 };
 //!-end-[ExtendedContextMenu]
 #endif // RB_SUBMENU || RB_ExtContextMenu
@@ -153,7 +156,7 @@ public:
 
 	void CompleteLoading() noexcept;
 	void CompleteStoring() noexcept;
-	void AbandonAutomaticSave() noexcept;
+	void AbandonAutomaticSave() const noexcept;
 
 	[[nodiscard]] bool ShouldNotSave() const noexcept {
 		return lifeState != LifeState::opened;
@@ -202,7 +205,7 @@ public:
 	BufferIndex StackNext() noexcept;
 	BufferIndex StackPrev() noexcept;
 	void CommitStackSelection();
-	void MoveToStackTop(BufferIndex index);
+	void MoveToStackTop(BufferIndex index) noexcept;
 	void ShiftTo(BufferIndex indexFrom, BufferIndex indexTo) noexcept;
 	void Swap(BufferIndex indexA, BufferIndex indexB);
 	[[nodiscard]] bool SingleBuffer() const noexcept;
@@ -378,6 +381,7 @@ protected:
 	std::string abbrevInsert;
 
 	enum { languageCmdID = IDM_LANGUAGE };
+	static constexpr int maxLanguages = 100;
 	std::vector<LanguageMenuItem> languageMenu;
 
 	// an array of short cut items that are defined by the user in the properties file.
@@ -476,7 +480,7 @@ protected:
 	int OnMenuCommandCallsCount; //!-add-[OnMenuCommand]
 #endif // RB_OMC
 
-#ifdef RB_ToolsMax
+#ifdef RB_TOOLS_MAX
 	enum { toolMax = 300 }; //!-change-[ToolsMax]
 #else
 	enum { toolMax = 50 };
@@ -709,7 +713,7 @@ protected:
 	SaveResult SaveIfUnsureAll();
 	SaveResult SaveIfUnsureForBuilt();
 	bool SaveIfNotOpen(const FilePath &destFile, bool fixCase);
-	void AbandonAutomaticSave();
+	void AbandonAutomaticSave() const noexcept;
 	virtual bool Save(SaveFlags sf = sfProgressVisible);
 	void SaveAs(const GUI::gui_char *file, bool fixCase);
 	virtual void SaveACopy() = 0;
@@ -745,7 +749,7 @@ protected:
 	
 #ifdef RB_USBTT
 	void UserStripSetTipText(int /*control*/, const char* /*value*/) override {}
-#endif
+#endif // RB_USBTT
 
 	void UserStripSetList(int /* control */, const char * /* value */) override {}
 	std::string UserStripValue(int /* control */) override { return std::string(); }
@@ -815,7 +819,7 @@ protected:
 	void SetFindInFilesOptions();
 	void UIClosed() override;
 	void UIHasFocus() override;
-	virtual void DestroyFindReplace() = 0;
+	virtual void DestroyFindReplace() noexcept = 0;
 	virtual void GoLineDialog() = 0;
 	virtual void AbbrevDialog() = 0;
 	virtual void TabSizeDialog() = 0;
@@ -924,8 +928,8 @@ protected:
 
 	virtual void SetMenuItem(int menuNumber, int position, int itemID,
 				 const GUI::gui_char *text, const GUI::gui_char *mnemonic = nullptr) = 0;
-	virtual void RedrawMenu() {}
-	virtual void DestroyMenuItem(int menuNumber, int itemID) = 0;
+	virtual void RedrawMenu() noexcept {}
+	virtual void DestroyMenuItem(int menuNumber, int itemID) noexcept = 0;
 	virtual void CheckAMenuItem(int wIDCheckItem, bool val) = 0;
 	virtual void EnableAMenuItem(int wIDCheckItem, bool val) = 0;
 	virtual void CheckMenusClipboard();
@@ -945,7 +949,7 @@ protected:
 	int IsMenuItemEnabled(int cmd);
 	void GenerateMenu(std::vector<MenuEx>& subMenu, const char*& userContextItem,
 		const char*& endDefinition, int& item, bool& isAdded, int parent = 0);
-	bool GenerateMenuFrom(std::vector<MenuEx>& subMenu, std::string data);
+	bool GenerateMenuFrom(std::vector<MenuEx>& subMenu, std::string&& data);
 	//!-end-[ExtendedContextMenu]
 #else
 	//!-remove-[ExtendedContextMenu]
@@ -1022,9 +1026,9 @@ protected:
 
 	void CheckReload();
 	void Activate(bool activeApp);
-	GUI::Rectangle GetClientRectangle();
-	void Redraw();
-	int NormaliseSplit(int splitPos);
+	GUI::Rectangle GetClientRectangle() const noexcept;
+	void Redraw() noexcept;
+	int NormaliseSplit(int splitPos) noexcept;
 	void MoveSplit(GUI::Point ptNewDrag);
 
 	virtual void TimerStart(int mask);

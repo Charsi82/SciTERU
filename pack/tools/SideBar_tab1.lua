@@ -641,7 +641,7 @@ return function(tabs, panel_width, colorback, colorfore)
         ['lua'] = 'Lua',
         ['nncrontab'] = 'nnCron',
         ['makefile'] = 'Make',
-        ['script_unbound'] = 'Unbound',
+        ['unbound'] = 'Unbound',
     }
 
 	local Ext2Lang = {}
@@ -1043,7 +1043,8 @@ return function(tabs, panel_width, colorback, colorfore)
 	local function Func2Line(funcname)
 		if not next(table_functions) then Functions_GetNames() end
         for i = 1, #table_functions do
-            if funcname == table_functions[i][1] then
+            -- if funcname == table_functions[i][1] then
+            if table_functions[i][1]:find('%W*'..funcname..'$')then
                 return table_functions[i][2]
             end
         end
@@ -1068,7 +1069,7 @@ return function(tabs, panel_width, colorback, colorfore)
 	end
 
 	AddEventHandler("OnDoubleClick", function(shift, ctrl, alt)
-		-- AddEventHandler("OnClick", function(shift, ctrl, alt)
+		-- AddEventHandler("OnClick", function(shift, ctrl, alt) end)
 		if shift then return JumpToFuncDefinition() end
 	end)
 
@@ -1093,13 +1094,21 @@ return function(tabs, panel_width, colorback, colorfore)
 	AddEventHandler("OnSwitchFile", OnSwitch)
 	AddEventHandler("OnOpen", OnSwitch)
 	AddEventHandler("OnSave", OnSwitch)
+	
+	-- очищаем список после закрытия последнего файла
+	AddEventHandler("OnClose", function(fn)
+		if tonumber(props['BuffersCount']) == 1 then
+			AddEventHandler("OnUpdateUI", OnSwitch, true)
+		end
+	end)
+	
     event('sb_tab_selected'):register(function(e, tab_id)
         if tab_id == 1 then OnSwitch() end
     end)
 
     -------------------------
 	list_mnu = list_func:context_menu{
-		'POPUPBEGIN|'..L'Sort',
+		L'Sort'..'|POPUPBEGIN',
 		L'SortByOrder'..'|Functions_SortByOrder',
 		L'SortByName'..'|Functions_SortByName',
 		'POPUPEND',

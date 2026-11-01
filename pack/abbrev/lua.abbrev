@@ -19,7 +19,7 @@ gmatch=for p, v in string.gmatch(s, "(%%w+)=(%%w+)") do\n\t|\nend\n
 
 #Functions
 tabshow=-- Show Table Content\nlocal function print_table(tbl, tbl_name)\n\tif tbl_name == nil then tbl_name = '.' end\n\tfor fields, value in pairs(tbl) do\n\t\tif type(fields)=='string' then fields = "'"..fields.."'" end\n\t\tif type(value) == "table" then\n\t\t\tprint("+", tbl_name.."["..fields.."] =", value)\n\t\t\tprint_table(value, tbl_name.."["..fields.."]")\n\t\telse\n\t\t\tprint("-", tbl_name.."["..fields.."] =", value)\n\t\tend\n\tend\nend\n
-fileread=-- Reading all content from file\nlocal function file_read_all(filename)\n\tlocal text = ''\n\tlocal file = io.open(filename)\n\tif file then\n\t\ttext = file:read("*a")\n\t\tfile:close()\n\tend\n\treturn text\nend\n
+fileread=-- Reading all content from file\nlocal function file_read_all(filename)\n\tlocal text = ''\n\tlocal file<close> = io.open(filename)\n\tif file then\n\t\ttext = file:read("a")\n\tend\n\treturn text\nend\n
 file2table=-- Reading file to table\nlocal function file_read(filename)\n\tlocal table_lines = {}\n\tlocal file = io.open(filename)\n\tif file then\n\t\tfor line in file:lines() do\n\t\t\ttable_lines[#table_lines+1] = line\n\t\tend\n\t\tfile:close()\n\tend\n\treturn table_lines\nend\n
 filewrite=-- Write file\nlocal function file_write(filename, text)\n\tio.output(filename)\n\tio.write(text)\n\tio.close()\nend\n
 
@@ -46,3 +46,4 @@ onupdateui=AddEventHandler("OnUpdateUI", function()\n|\tif props['FileName'] ~= 
 onuserlistselection=AddEventHandler("OnUserListSelection", function(tp, sel_value, sel_item_id)\n|\tif tp == 12 then\n\t\tMyHandler(sel_value)\n\tend\nend)\n
 onfinalise=AddEventHandler("OnFinalise", function()\n|\tif props['FileName'] ~= '' then\n\t\tMyHandler()\n\tend\nend)\n
 onlanguage=AddEventHandler("OnLanguage", function(lexer)\n|\tif props['FileName'] ~= '' then\n\t\tMyHandler(lexer)\n\tend\nend)\n
+

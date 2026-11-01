@@ -10,6 +10,8 @@
 
 #include <string>
 #include <string_view>
+//#include <ranges>
+#include <algorithm>
 
 #include "ILexer.h"
 #include "Scintilla.h"
@@ -37,29 +39,24 @@ constexpr bool isAssignChar(char ch) noexcept {
 
 #ifdef RB_PKW
 	//!-start-[PropsKeywords]
-	inline bool isprefix(std::string_view target, std::string_view prefix) noexcept {
-		return target.starts_with(prefix);
-	}
+constexpr bool isprefix(std::string_view target, std::string_view prefix) noexcept {
+	return target.starts_with(prefix);
+}
 	//!-end-[PropsKeywords]
-#endif
+#endif // RB_PKW
 
 #ifdef RB_PCF
 char ColourisePropsLine(
 #else
 void ColourisePropsLine(
 #endif // RB_PCF
-
-#ifdef RB_PKS
-	char* lineBuffer, //!- const removed [PropsKeysSets]
-#else
 	const char *lineBuffer,
-#endif
 	Sci_PositionU lengthLine,
 	Sci_PositionU startLine,
 	Sci_PositionU endPos,
 #ifdef RB_PKS
 	WordList* keywordlists[], //!-add-[PropsKeysSets]
-#endif
+#endif // RB_PKS
 	Accessor &styler,
 	bool allowInitialSpaces) {
 
@@ -84,44 +81,53 @@ void ColourisePropsLine(
 #ifdef RB_PCF
 			return SCE_PROPS_COMMENT; //!-add-[PropsColouriseFix]
 #endif // RB_PCF
-		} else if (lineBuffer[i] == '[') {
+		}
+		else if (lineBuffer[i] == '[') {
 			styler.ColourTo(endPos, SCE_PROPS_SECTION);
 #ifdef RB_PCF
 			return SCE_PROPS_SECTION; //!-add-[PropsColouriseFix]
 #endif // RB_PCF
-		} else if (lineBuffer[i] == '@') {
+		}
+		else if (lineBuffer[i] == '@') {
 			styler.ColourTo(startLine + i, SCE_PROPS_DEFVAL);
 			if (isAssignChar(lineBuffer[i++]))
 				styler.ColourTo(startLine + i, SCE_PROPS_ASSIGNMENT);
 			styler.ColourTo(endPos, SCE_PROPS_DEFAULT);
-			
+
 #ifdef RB_PKW
-			}
-			//!-start-[PropsKeywords]
-			else if (isprefix(lineBuffer, "import ")) {
-				styler.ColourTo(startLine + 6, SCE_PROPS_KEYWORD);
-				styler.ColourTo(endPos, SCE_PROPS_DEFAULT);
-			}
-			else if (isprefix(lineBuffer, "if ")) {
-				styler.ColourTo(startLine + 2, SCE_PROPS_KEYWORD);
-				styler.ColourTo(endPos, SCE_PROPS_DEFAULT);
-			}
-			else if (isprefix(lineBuffer, "match ")) {
-				styler.ColourTo(startLine + 5, SCE_PROPS_KEYWORD);
-				styler.ColourTo(endPos, SCE_PROPS_DEFAULT);
-			//!-end-[PropsKeywords]
+		}
+		//!-start-[PropsKeywords]
+		else if (constexpr const std::string_view spec_keyword[] = { "import ", "if ", "match "/*, "star ", "scale ", "escape "*/};
+				std::ranges::any_of(spec_keyword, [&](const auto& s) {
+						if (isprefix(lineBuffer, s)) {
+							styler.ColourTo(startLine + s.size() - 2, SCE_PROPS_KEYWORD);
+							styler.ColourTo(endPos, SCE_PROPS_DEFAULT);
+							return true;
+						}
+						return false;
+					})			
+				)
+		{ // nope
+		//!-end-[PropsKeywords]
 #endif // RB_PKW
 
 		} else {
 			// Search for the '=' character
+#ifndef RB_BUILD
 			while ((i < lengthLine) && !isAssignChar(lineBuffer[i]))
+#else
+			while (	(i < lengthLine) &&
+					(lineBuffer[i] != '=') &&
+					!((lineBuffer[i] == ':') && (i + 1 < lengthLine) && (lineBuffer[i + 1] != '='))
+				  )
+#endif // RB_BUILD
 				i++;
 			if ((i < lengthLine) && isAssignChar(lineBuffer[i])) {
 #ifdef RB_PKS
 				//!-start-[PropsKeysSets]
 				if (i > 0) {
 					int chAttr = SCE_PROPS_KEY;
-					lineBuffer[i] = '\0';
+					//lineBuffer[i] = '\0';		 //?
 					// remove trailing spaces
 					int indent = 0;
 					while (lineBuffer[0] == ' ' || lineBuffer[0] == '\t') {
@@ -129,16 +135,16 @@ void ColourisePropsLine(
 						indent++;
 					}
 					int len = 0, fin = 0;
-					if ((*keywordlists[0]).InListPartly(lineBuffer, '~', len, fin)) {
+					if (keywordlists[0] && keywordlists[0]->InListPartly(lineBuffer, '~', len, fin)) {
 						chAttr = SCE_PROPS_KEYSSET0;
 					}
-					else if ((*keywordlists[1]).InListPartly(lineBuffer, '~', len, fin)) {
+					else if (keywordlists[1] && keywordlists[1]->InListPartly(lineBuffer, '~', len, fin)) {
 						chAttr = SCE_PROPS_KEYSSET1;
 					}
-					else if ((*keywordlists[2]).InListPartly(lineBuffer, '~', len, fin)) {
+					else if (keywordlists[2] && keywordlists[2]->InListPartly(lineBuffer, '~', len, fin)) {
 						chAttr = SCE_PROPS_KEYSSET2;
 					}
-					else if ((*keywordlists[3]).InListPartly(lineBuffer, '~', len, fin)) {
+					else if (keywordlists[3] && keywordlists[3]->InListPartly(lineBuffer, '~', len, fin)) {
 						chAttr = SCE_PROPS_KEYSSET3;
 					}
 					styler.ColourTo(startLine + indent + len, chAttr);
@@ -150,6 +156,20 @@ void ColourisePropsLine(
 				styler.ColourTo(startLine + i - 1, SCE_PROPS_KEY);
 #endif // RB_PKS
 				styler.ColourTo(startLine + i, SCE_PROPS_ASSIGNMENT);
+
+#ifdef RB_PKS
+				constexpr std::string_view spec_names[] = { "star ", "scale ", "escape "};
+				for (std::string_view sv(lineBuffer + i + 1, lengthLine - i - 1); auto& name : spec_names)
+				{
+					if (auto _pos = sv.find(name); _pos != std::string_view::npos)
+					{
+						styler.ColourTo(startLine + i + _pos, SCE_PROPS_DEFAULT);
+						styler.ColourTo(startLine + i + _pos + name.size(), SCE_PROPS_KEYWORD);
+						break;
+					}
+				};
+#endif // RB_PKS
+
 				styler.ColourTo(endPos, SCE_PROPS_DEFAULT);
 			} else {
 				styler.ColourTo(endPos, SCE_PROPS_DEFAULT);
@@ -302,26 +322,16 @@ void FoldPropsDoc(Sci_PositionU startPos, Sci_Position length, int, WordList *[]
 	styler.SetLevel(lineCurrent, level | (flagsNext & ~SC_FOLDLEVELNUMBERMASK));
 }
 
+const char *const emptyWordListDesc[] = {
 #ifdef RB_PKS
-	//!-start-[PropsKeysSets]
-	const char* const propsWordListDesc[] = {
 		"Keys set 0",
 		"Keys set 1",
 		"Keys set 2",
 		"Keys set 3",
-		nullptr
-	};
-	//!-end-[PropsKeysSets]
-#else
-const char *const emptyWordListDesc[] = {
+#endif // RB_PKS
 	nullptr
 };
-#endif // RB_PKS
 
 }
 
-#ifdef RB_PKS
-extern const LexerModule lmProps(SCLEX_PROPERTIES, ColourisePropsDoc, "props", FoldPropsDoc, propsWordListDesc);
-#else
 extern const LexerModule lmProps(SCLEX_PROPERTIES, ColourisePropsDoc, "props", FoldPropsDoc, emptyWordListDesc);
-#endif // RB_PKS

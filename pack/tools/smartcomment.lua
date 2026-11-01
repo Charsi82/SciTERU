@@ -90,7 +90,7 @@ local function IsEOLlast(text)
 end
 
 local function StrimComment(commentbegin, commentend)
-	local text = editor:GetSelText()
+	local text = GetSelectedText()
 	local selbegin = editor.SelectionStart
 	local selend = editor.SelectionEnd
 	local b,e = string.find(text, MakeFind(commentbegin))

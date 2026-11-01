@@ -1,4 +1,4 @@
-// Scintilla source code edit control
+﻿// Scintilla source code edit control
 /** @file ScintillaWin.cxx
  ** Windows specific subclass of ScintillaBase.
  **/
@@ -2283,12 +2283,10 @@ sptr_t ScintillaWin::SciMessage(Message iMessage, uptr_t wParam, sptr_t lParam) 
 
 	case Message::SetBidirectional:
 		if (technology == Technology::Default) {
-			bidirectional = Bidirectional::Disabled;
+			SetAppearance(bidirectional, Bidirectional::Disabled);
 		} else if (static_cast<Bidirectional>(wParam) <= Bidirectional::R2L) {
-			bidirectional = static_cast<Bidirectional>(wParam);
+			SetAppearance(bidirectional, static_cast<Bidirectional>(wParam));
 		}
-		// Invalidate all cached information including layout.
-		InvalidateStyleRedraw();
 		break;
 
 	case Message::TargetAsUTF8:
@@ -3113,8 +3111,7 @@ void ScintillaWin::InsertMultiPasteText(std::string_view text) {
 	FilterSelections();
 	UndoGroup ug(pdoc, (sel.Count() > 1) || !sel.Empty());
 	for (size_t r = 0; r < sel.Count(); r++) {
-		if (!RangeContainsProtected(sel.Range(r).Start().Position(),
-			sel.Range(r).End().Position())) {
+		if (!RangeContainsProtected(sel.Range(r))) {
 			Sci::Position positionInsert = sel.Range(r).Start().Position();
 			if (!sel.Range(r).Empty()) {
 				if (sel.Range(r).Length()) {
@@ -3126,10 +3123,9 @@ void ScintillaWin::InsertMultiPasteText(std::string_view text) {
 					sel.Range(r).MinimizeVirtualSpace();
 				}
 			}
-			positionInsert = RealizeVirtualSpace/*InsertSpace*/(positionInsert, sel.Range(r).caret.VirtualSpace());
+			positionInsert = RealizeVirtualSpace(sel.Range(r).Start()).Position();
 			if (pdoc->InsertString(positionInsert, text)) {
-				sel.Range(r).caret.SetPosition(positionInsert + len);
-				sel.Range(r).anchor.SetPosition(positionInsert + len);
+				sel.Range(r) = SelectionRange(positionInsert + len);
 			}
 			sel.Range(r).ClearVirtualSpace();
 			// If in wrap mode rewrap current line so EnsureCaretVisible has accurate information

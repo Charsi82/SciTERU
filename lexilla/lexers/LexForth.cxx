@@ -27,7 +27,7 @@
 #include "LexerModule.h"
 
 using namespace Lexilla;
-#ifndef RB_FRIM
+#ifndef RB_FRIM_DISABLED
 static inline bool IsAWordStart(int ch) {
 	return (ch < 0x80) && (isalnum(ch) ||
 		// symbolic standard words and word prefixes (https://forth-standard.org/standard/core)

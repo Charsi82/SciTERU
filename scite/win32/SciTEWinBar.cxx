@@ -1,4 +1,4 @@
-﻿// SciTE - Scintilla based Text Editor
+// SciTE - Scintilla based Text Editor
 /** @file SciTEWinBar.cxx
  ** Bar and menu code for the Windows version of the editor.
  **/
@@ -363,8 +363,8 @@ void SciTEWin::Notify(SCNotification *notification) {
 #else
 			//!-start-[user.toolbar]
 		std::string stext;
-		auto it = ToolBarTips.find(notification->nmhdr.idFrom);
-		if (it != ToolBarTips.end()) stext = ToolBarTips.at(notification->nmhdr.idFrom);
+		auto it = ToolBarTips.find((int)notification->nmhdr.idFrom);
+		if (it != ToolBarTips.end()) stext = it->second; //ToolBarTips.at(notification->nmhdr.idFrom);
 		//if (ToolBarTips.Lookup(notification->nmhdr.idFrom, stext)) {
 		if (!stext.empty()) {
 			GUI::gui_string localised = localiser.Text(stext);
@@ -642,12 +642,12 @@ void SciTEWin::SetMenuItem(int menuNumber, int position, int itemID,
 	}
 }
 
-void SciTEWin::RedrawMenu() {
+void SciTEWin::RedrawMenu() noexcept {
 	// Make previous change visible.
 	::DrawMenuBar(HwndOf(wSciTE));
 }
 
-void SciTEWin::DestroyMenuItem(int menuNumber, int itemID) {
+void SciTEWin::DestroyMenuItem(int menuNumber, int itemID) noexcept {
 	// On Windows menu items are destroyed as they can not be hidden and they can be recreated in any position
 	HMENU hmenuBar = ::GetMenu(MainHWND());
 	if (itemID) {
@@ -833,13 +833,13 @@ LRESULT CALLBACK TabWndProc(HWND hWnd, UINT iMessage, WPARAM wParam, LPARAM lPar
 	switch (iMessage) {
 
 #ifdef RB_TAB_DB_CLICK
-			//!-start-[close_on_dbl_clk]
+		//!-start-[close_on_dbl_clk]
 		case WM_LBUTTONDBLCLK:
 		{
-			GUI::Point pt = PointFromLong(lParam);
+			const GUI::Point pt = PointFromLong(lParam);
 			const int tab = TabAtPoint(hWnd, pt);
 			if (tab >= 0) {
-				::SendMessage(::GetParent(hWnd), WM_COMMAND, IDC_TABDBLCLK, (LPARAM)tab);
+				::SendMessage(::GetParent(hWnd), WM_COMMAND, IDC_TABDBLCLK, tab);
 			}
 		}
 		break;
@@ -975,8 +975,7 @@ LRESULT CALLBACK TabWndProc(HWND hWnd, UINT iMessage, WPARAM wParam, LPARAM lPar
 						tab != iDraggingTab &&
 						TabCtrl_GetItemRect(hWnd, tab, &tabrc)) {
 
-					HDC hDC = ::GetDC(hWnd);
-					if (hDC) {
+					if (GdiDC dc(hWnd); dc) {
 
 						constexpr int arrowArm = 5;
 						constexpr int arrowPoint = 7;
@@ -1006,16 +1005,15 @@ LRESULT CALLBACK TabWndProc(HWND hWnd, UINT iMessage, WPARAM wParam, LPARAM lPar
 						};
 
 						HPEN pen = ::CreatePen(0, 1, RGB(255, 0, 0));
-						HPEN penOld = SelectPen(hDC, pen);
-						const COLORREF colourNearest = ::GetNearestColor(hDC, RGB(255, 0, 0));
+						HPEN penOld = SelectPen(dc.get(), pen);
+						const COLORREF colourNearest = ::GetNearestColor(dc.get(), RGB(255, 0, 0));
 						HBRUSH brush = ::CreateSolidBrush(colourNearest);
-						HBRUSH brushOld = SelectBrush(hDC, brush);
-						::Polygon(hDC, tab < iDraggingTab ? ptsLeftArrow : ptsRightArrow, 7);
-						SelectBrush(hDC, brushOld);
+						HBRUSH brushOld = SelectBrush(dc.get(), brush);
+						::Polygon(dc.get(), tab < iDraggingTab ? ptsLeftArrow : ptsRightArrow, 7);
+						SelectBrush(dc.get(), brushOld);
 						DeleteBrush(brush);
-						SelectPen(hDC, penOld);
+						SelectPen(dc.get(), penOld);
 						DeletePen(pen);
-						::ReleaseDC(hWnd, hDC);
 					}
 				}
 			}
@@ -1330,33 +1328,38 @@ void SciTEWin::SetToolBar()
 	}
 
 	std::string userToolbar = props.GetNewExpandString("user.toolbar.", fileNameForExtension);
-	const size_t bars_count = std::count(userToolbar.begin(), userToolbar.end(), '|');
-	constexpr int BARS_PER_ITEM = 3;
-	size_t items_count = bars_count / BARS_PER_ITEM;
-	if ((items_count * BARS_PER_ITEM) != bars_count) items_count++;
-	std::replace(userToolbar.begin(), userToolbar.end(), '|', '\0');
+	auto fields = userToolbar | std::views::split('|')
+		| std::views::transform(
+			[](auto&& r) { return std::string_view(std::ranges::data(r),
+				std::ranges::size(r));
+			});
+	const size_t items_count = std::ranges::distance(fields) / 3;
 	std::vector<BarButtonIn> barbuttons;
 	barbuttons.reserve(items_count);
-	const char* userContextItem = userToolbar.c_str();
-	const char* endDefinition = userContextItem + userToolbar.length();
-	while (userContextItem < endDefinition) {
-		const char* tips = userContextItem;
-		userContextItem += strlen(userContextItem) + 1;
-		const char* command = userContextItem;
-		userContextItem += strlen(userContextItem) + 1;
-		if (userContextItem < endDefinition) {
-			const int cmdID = GetMenuCommandAsInt(command);
-			barbuttons.emplace_back(IntegerFromString(userContextItem, -1), cmdID);
-			if (cmdID) ToolBarTips[cmdID] = tips;
-			int id = IntegerFromString(command, IDM_TOOLS);	//int id = atoi(command);
-			if (id > IDM_TOOLS) {
-				std::string prefix = "command.checked." + StdStringFromInteger(id - IDM_TOOLS) + ".";
-				std::string val = props.GetNewExpandString(prefix, fileNameForExtension);
-				if (!val.empty())
-					toolbarUsersPressableButtons.push_back(id);
+	std::string tips{}, command{};
+	for (int n = 0; auto f : fields) {
+		if (n == 0)
+			tips = f;
+		else if (n == 1)
+			command = f;
+		else
+		{
+			if (tips.empty()) {
+				barbuttons.emplace_back(-1, 0);
 			}
-			userContextItem += strlen(userContextItem) + 1;
+			else {
+				const int cmdID = GetMenuCommandAsInt(command);
+				barbuttons.emplace_back(IntegerFromString(std::string(f), -1), cmdID);
+				if (cmdID) ToolBarTips[cmdID] = tips;
+				if (const int id = IntegerFromString(command, IDM_TOOLS); id > IDM_TOOLS) {
+					const std::string prefix = std::format("command.checked.{}.", id - IDM_TOOLS);
+					const std::string val = props.GetNewExpandString(prefix, fileNameForExtension);
+					if (!val.empty())
+						toolbarUsersPressableButtons.push_back(id);
+				}
+			}
 		}
+		n = (n + 1) % 3;
 	}
 
 	if (barbuttons.empty()) {

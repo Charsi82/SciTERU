@@ -91,7 +91,8 @@ end
 
 local function GetSelText()
     local pane = editor.Focus and editor or output
-    local text = pane:GetSelText():trim()
+    local idx = pane.Selections-1
+    local text = pane:textrange(pane.SelectionNStart[idx], pane.SelectionNEnd[idx]):trim()
     return text:to_utf8(pane:codepage())
 end
 

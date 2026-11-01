@@ -58,7 +58,7 @@ Authors: Dmitry Maslov, Julgo, TymurGubayev
 --]]--------------------------------------------------
 
 -- Возвращает текущий символ перевода строки
-local function GetEOL()
+--[[local function GetEOL()
 	local eol = "\r\n"
 	if editor.EOLMode == SC_EOL_CR then
 		eol = "\r"
@@ -66,13 +66,16 @@ local function GetEOL()
 		eol = "\n"
 	end
 	return eol
-end
+end]]
 
 local function FindCount( text, textToFind )
-	local count = 0;
-	for _ in string.gmatch( text, textToFind:pattern() ) do
+	local count = 0
+--[[	for _ in string.gmatch( text, textToFind:pattern() ) do
 		count = count + 1
-	end
+	end]]
+	local _
+	_, count = text:gsub(textToFind:pattern(), '')
+	-- if(count ~=count2) then print("smb:debug", text, textToFind) end
 	return count
 end
 
@@ -179,7 +182,7 @@ local function BracesBalanced(s, bb, be)
 end
 
 local function BlockBraces( bracebegin, braceend )
-	local text = editor:GetSelText()
+	local text = GetSelectedText()
 	local selbegin = editor.SelectionStart
 	local selend = editor.SelectionEnd
 	local b, e   = string.find( text, "^%s*"..bracebegin:pattern() )

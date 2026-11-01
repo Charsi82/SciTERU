@@ -32,7 +32,7 @@ local function GetOpenFilePath(text)
 	return text
 end
 
-local sel = editor:GetSelText()
+local sel = GetSelectedText()
 if check_filepath then sel = GetOpenFilePath(sel) end
 if mode then
 	print('MD5:', shell.calc_md5(sel, check_filepath) )

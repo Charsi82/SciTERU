@@ -12,6 +12,7 @@ command.parent.118.*=11
 command.name.118.*=HTML toolbar
 command.118.*=dofile $(SciteDefaultHome)\tools\html_toolbar.lua
 command.mode.118.*=subsystem:lua,savebefore:no
+command.shortcut.118.*=Alt+Ctrl+T
 --]]--------------------------------------------------
 
 local ini = props['scite.userhome'].."\\HTML_toolbar.ini"
@@ -29,14 +30,14 @@ function(e, id, state)
 		end
 		local new_pos = 0
 		editor:ReplaceSel(sel_value
-		:gsub('%%...%%', {['%SEL%'] = editor:GetSelText(), ['%CLP%'] = shell.getclipboardtext()}, 2)
+		:gsub('%%...%%', {['%SEL%'] = GetSelectedText(), ['%CLP%'] = shell.getclipboardtext()}, 2)
 		:gsub('()¦', function(pos) new_pos = editor.SelectionStart + pos - 1 return '' end, 1)
 		:from_utf8(editor.CodePage))
 		if new_pos > 0 then editor:GotoPos(new_pos) end
 		gui.pass_focus()
 		return
 	end
-	print('control '..id..' '..changeNames[state + 1])
+	--print('control '..id..' '..changeNames[state + 1])
 end)
 
 local s = "!"

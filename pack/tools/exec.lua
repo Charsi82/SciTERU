@@ -34,7 +34,7 @@ end
 
 local str = ''
 if editor.Focus then
-	str = editor:GetSelText()
+	str = GetSelectedText()
 else
 	str = props['CurrentSelection']
 end
@@ -59,8 +59,8 @@ else
 	end
 	local result = load('return '..str)()
 
-	print('-> '..scite.GetTranslation("Calculate Expression")..': '..str)
-	print('>> '..scite.GetTranslation("Result")..': '..(result or ''))
+	print('-> '..L"Calculate Expression":from_utf8(output.CodePage)..': '..str)
+	print('>> '..L"Result":from_utf8(output.CodePage)..': '..(result or ''))
 
 	--[[ -------- insert result to text ------
 	editor:LineEnd() 

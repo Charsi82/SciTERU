@@ -29,7 +29,7 @@ local sel_start_line = editor:LineFromPosition(editor.SelectionStart)
 local sel_end_line = editor:LineFromPosition(editor.SelectionEnd - 1)
 local slend = editor:GetLineSelEndPosition(sel_end_line)
 local slend2 = editor:GetLineSelEndPosition(sel_end_line - 1)
-local sel_txt = editor:GetSelText()
+local sel_txt = GetSelectedText()
 local nap = 0
 
 if slend == slend2 then nap = 1 end
@@ -113,7 +113,8 @@ else -- copy line or selection up or down
 	local eol, n_eol = GetEOL()
 	local ss, se = editor.SelectionStart, editor.SelectionEnd
 	if ss ~= se then -- there's a selection
-		text, n_text = editor:GetSelText()
+		text = GetSelectedText()
+		n_text = lext:len()
 		s = editor:PositionFromLine(editor:LineFromPosition(ss))
 		e = editor.LineEndPosition[editor:LineFromPosition(se)]
 	else
@@ -126,7 +127,7 @@ else -- copy line or selection up or down
 			return editor:textrange(linestart, lineend), linestart, lineend
 		end
 		text, s, e = GetCurrentLine()
-		n_text = #text
+		n_text = text:len()
 	end
 	if vertical == -1 then -- copy upwards
 		editor:InsertText(s, text .. eol)

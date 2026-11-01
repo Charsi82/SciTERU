@@ -82,6 +82,7 @@ local function InsertExpansion(expansion, abbrev_length)
 	expansion = expansion:gsub("|", cr):gsub(cr..cr, "||"):gsub(cr, "|", 1)
 	local _, tab_count = expansion:gsub(cr, cr) -- определяем кол-во дополнительных меток курсора
 	local before_length = editor.Length
+	-- scite.InsertAbbreviation(expansion)
 	scite.InsertAbbreviation(expansion)
 	--------------------------------------------------
 	if tab_count>0 then -- если есть дополнительные метки курсора
@@ -210,7 +211,7 @@ AddEventHandler("OnKey", function(key, shift, ctrl, alt)
 	end
 end)
 
-AddEventHandler("OnUserListSelection", function(tp, sel_value, sel_item_id)
+AddEventHandler("OnUserListSelection", function(tp, sel_item_id, sel_value)
 	if tp == typeUserList then
 		InsertExpansion(table_user_list[sel_item_id][2], abbrev_length)
 	end

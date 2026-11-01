@@ -45,12 +45,17 @@ public:
 	[[nodiscard]] bool IsBold() const noexcept;
 };
 
+static constexpr int shiftGreen = 8;
+static constexpr int shiftBlue = 16;
+static constexpr int shiftAlpha = 24;
+static constexpr unsigned int alphaOpaque = 0xff;
+
 constexpr Scintilla::Colour ColourRGB(unsigned int red, unsigned int green, unsigned int blue) noexcept {
-	return red | (green << 8) | (blue << 16);
+	return red | (green << shiftGreen) | (blue << shiftBlue);
 }
 
-constexpr Scintilla::ColourAlpha ColourRGBA(unsigned int red, unsigned int green, unsigned int blue, unsigned int alpha=0xff) noexcept {
-	return red | (green << 8) | (blue << 16) | (alpha << 24);
+constexpr Scintilla::ColourAlpha ColourRGBA(unsigned int red, unsigned int green, unsigned int blue, unsigned int alpha=alphaOpaque) noexcept {
+	return red | (green << shiftGreen) | (blue << shiftBlue) | (alpha << shiftAlpha);
 }
 
 Scintilla::Colour ColourFromString(std::string_view s) noexcept;

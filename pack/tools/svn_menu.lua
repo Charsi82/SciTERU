@@ -12,7 +12,7 @@ Add next line to Lua startup file (SciTEStartup.lua):
 require 'shell'
 
 -- SVN menu
-local SVNContectMenu =
+local SVNContextMenu =
 	"||"..
 	"SVN|POPUPBEGIN|"..
 	"$(FileMenuCommands)"..
@@ -22,7 +22,7 @@ local SVNContectMenu =
 local FileMenuCommands =
 	"Update|9181|"..
 	"Commit…|9182|"..
-	"Revert…|9183|"..
+	"Revert changes…|9183|"..
 	"Diff|9184|"..
 	"Show log|9186|"
 local NewFileMenuCommands =
@@ -93,7 +93,7 @@ local function update_svn_menu()
 		end
 		props["user.tabcontext.menu.*"] =
 			string.gsub(menu, "||SVN|.*", 
-			string.gsub(string.gsub(string.gsub(SVNContectMenu,
+			string.gsub(string.gsub(string.gsub(SVNContextMenu,
 			"$%(FileMenuCommands%)", filemenu),
 			"$%(BranchMenuCommands%)", branchmenu),
 			"$%(RootMenuCommands%)", RootMenuCommands))

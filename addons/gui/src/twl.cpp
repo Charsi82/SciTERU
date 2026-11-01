@@ -1,4 +1,4 @@
-// compile@ gcc -c -D_WINDOWS_ $(FileNameExt)
+п»ї// compile@ gcc -c -D_WINDOWS_ $(FileNameExt)
 // TWL.CPP
 // Main classes of YAWL
 // Steve Donovan, 2003
@@ -1201,7 +1201,7 @@ LRESULT TEventWindow::run_wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
 		{
 			switch (LOWORD(wParam))
 			{
-				//case SB_THUMBTRACK: // change position
+			//case SB_THUMBTRACK: // change position
 			case SB_THUMBPOSITION: // stop changing
 				scroll(ctrlID, HIWORD(wParam));
 				break;
@@ -1269,10 +1269,10 @@ LRESULT TEventWindow::run_wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
 	//{
 	//	if (TControl* ctl = reinterpret_cast<TControl*>(GetWindowLongPtr((HWND)lParam, GWLP_USERDATA)))
 	//	{
-	//		SetBkColor(reinterpret_cast<HDC>(wParam), This->get_bk_color()); // цвет под тестом
-	//		SetTextColor(reinterpret_cast<HDC>(wParam), ctl->get_text_color()); // цвет текста
+	//		SetBkColor(reinterpret_cast<HDC>(wParam), This->get_bk_color()); // С†РІРµС‚ РїРѕРґ С‚РµСЃС‚РѕРј
+	//		SetTextColor(reinterpret_cast<HDC>(wParam), ctl->get_text_color()); // С†РІРµС‚ С‚РµРєСЃС‚Р°
 	//	}
-	//	return (LRESULT)This->get_bkgnd_brush(); // кисть с цветом общего фона
+	//	return (LRESULT)This->get_bkgnd_brush(); // РєРёСЃС‚СЊ СЃ С†РІРµС‚РѕРј РѕР±С‰РµРіРѕ С„РѕРЅР°
 	//}
 
 	case WM_SETCURSOR:
@@ -1335,9 +1335,9 @@ void RegisterEventWindow(HICON hIcon = NULL, HCURSOR hCurs = NULL)
 {
 	WNDCLASS    wndclass{};
 	wndclass.style =
-		CS_HREDRAW | //перерисовывать окно при изменении вертикальных размеров
-		CS_VREDRAW | //перерисовывать всё окно при изменении ширины 
-		CS_OWNDC | //у каждого окна уникальный контекст устройства
+		CS_HREDRAW | //РїРµСЂРµСЂРёСЃРѕРІС‹РІР°С‚СЊ РѕРєРЅРѕ РїСЂРё РёР·РјРµРЅРµРЅРёРё РІРµСЂС‚РёРєР°Р»СЊРЅС‹С… СЂР°Р·РјРµСЂРѕРІ
+		CS_VREDRAW | //РїРµСЂРµСЂРёСЃРѕРІС‹РІР°С‚СЊ РІСЃС‘ РѕРєРЅРѕ РїСЂРё РёР·РјРµРЅРµРЅРёРё С€РёСЂРёРЅС‹ 
+		CS_OWNDC | //Сѓ РєР°Р¶РґРѕРіРѕ РѕРєРЅР° СѓРЅРёРєР°Р»СЊРЅС‹Р№ РєРѕРЅС‚РµРєСЃС‚ СѓСЃС‚СЂРѕР№СЃС‚РІР°
 		DS_LOCALEDIT;
 	wndclass.lpfnWndProc = WndProc;
 	wndclass.cbClsExtra = 0;

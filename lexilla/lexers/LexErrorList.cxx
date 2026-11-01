@@ -42,7 +42,7 @@ struct OptionsErrorList {
 #ifdef RB_FRLS
 	std::string ftb;
 	std::string fte;
-#endif
+#endif // RB_FRLS
 };
 
 const char *const emptyWordListDesc[] = {
@@ -54,7 +54,7 @@ struct OptionSetErrorList : public OptionSet<OptionsErrorList> {
 #ifdef RB_FRLS
 		DefineProperty("lexer.errorlist.findtitle.begin", &OptionsErrorList::ftb);
 		DefineProperty("lexer.errorlist.findtitle.end", &OptionsErrorList::fte);
-#endif
+#endif // RB_FRLS
 		DefineProperty("lexer.errorlist.value.separate", &OptionsErrorList::valueSeparate,
 			"For lines in the output pane that are matches from Find in Files or GCC-style"
 			"diagnostics, style the path and line number separately from the rest of the"

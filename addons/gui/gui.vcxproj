@@ -55,6 +55,7 @@
     <ClCompile Include="src\twl_bitmap.cpp" />
     <ClCompile Include="src\twl_cntrls.cpp" />
     <ClCompile Include="src\twl_dialogs.cpp" />
+    <ClCompile Include="src\twl_export_winapi_constants.cpp" />
     <ClCompile Include="src\twl_ini.cpp" />
     <ClCompile Include="src\twl_menu.cpp" />
     <ClCompile Include="src\twl_notify.cpp" />

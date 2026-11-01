@@ -341,7 +341,7 @@ end
 
 ------------------------------------------------------
 -- Вставляет выбранный из раскрывающегося списка метод в редактируемую строку
-AddEventHandler("OnUserListSelection", function(tp, sel_value)
+AddEventHandler("OnUserListSelection", function(tp, _, sel_value)
 	if tp == 7 then
 		-- current_pos указывает, где мы были при вводе разделителя,
 		-- editor.CurrentPos сейчас - это начало слова слева от current_pos,
@@ -431,14 +431,7 @@ end
 ------------------------------------------------------
 AddEventHandler("OnChar", AutocompleteObject)
 
-AddEventHandler("OnSwitchFile", function()
-	get_api = true
-end)
-
-AddEventHandler("OnOpen", function()
-	get_api = true
-end)
-
-AddEventHandler("OnBeforeSave", function()
-	get_api = true
-end)
+local function ResetApi() get_api = true end
+AddEventHandler("OnSwitchFile", ResetApi)
+AddEventHandler("OnOpen", ResetApi)
+AddEventHandler("OnBeforeSave", ResetApi)

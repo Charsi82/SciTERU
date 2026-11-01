@@ -14,6 +14,7 @@ version 1.1.0
     command.shortcut.18.*.properties;*.lua=Alt+V
 --]] --------------------------------------------------
 -- Выводит содержимое таблицы в виде дерева
+local processed = {}
 local function print_table(tbl, tbl_name)
 	if tbl_name == nil then tbl_name = '.' end
 	for sfields, value in pairs(tbl) do
@@ -21,24 +22,40 @@ local function print_table(tbl, tbl_name)
 		if type(fields) == 'string' then fields = "'" .. fields .. "'" end
 		if type(value) == 'table' then
 			print("+", tbl_name .. "[" .. fields .. "] =", value)
-			print_table(value, tbl_name .. "[" .. fields .. "]")
+			if not processed[value] then
+				processed[value] = true
+				print_table(value, tbl_name .. "[" .. fields .. "]")
+			end
 		else
 			print("-", tbl_name .. "[" .. fields .. "] =", value)
 		end
 	end
 end
 
-local value = props['CurrentSelection']
-if (value == '') then value = props['CurrentWord'] end
-local res = _G[value] or props[value]
--- print(value .. '=' .. tostring(res))
-if type(res) == 'string' then
-	local pane = editor.Focus and editor or output
-	local sel = pane:GetSelText():trim()
-	local val = props[sel]
-	if #sel * #val ~= 0 then print(sel .. '=' .. val) end
+local function get_global(value, tbl)
+	if not tbl then tbl = _G end
+	local prefix, tail = value:match("([^%.]+)%.?(.*)")
+	local subvalue = tbl[prefix]
+	if type(subvalue)=='table' and tail~='' then return get_global(tail, subvalue) end
+	return subvalue
 end
-if type(res) == "table" then
-	-- Печатает содержимое таблицы
-	print_table(res, value)
+
+local value = props['CurrentSelection']
+if value == '' then value = props['CurrentWord'] end
+local res = get_global(value) or props[value:trim()]
+local res_type = type(res)
+if res_type == 'number' or res_type == 'boolean' or res_type == 'function'then
+	print(res)
+elseif res_type == 'string' then
+	if res=='' then
+		print(value:from_utf8(output.CodePage))
+	else
+		print(value)
+		print(res)
+	end
+elseif res_type == "userdata" then
+	print(res)
+	print('mt =', serializeTable(getmetatable(res)))
+elseif res_type == "table" then
+	print(value, '=', serializeTable(res))
 end

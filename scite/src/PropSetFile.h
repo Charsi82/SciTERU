@@ -41,7 +41,8 @@ public:
 	[[nodiscard]] std::string GetString(std::string_view key) const;
 	[[nodiscard]] std::string Evaluate(std::string_view key) const;
 	[[nodiscard]] std::string GetExpandedString(std::string_view key) const;
-	[[nodiscard]] std::string Expand(std::string_view withVars, int maxExpands=200) const;
+	static constexpr int limitExpansions = 200;
+	[[nodiscard]] std::string Expand(std::string_view withVars, int maxExpands=limitExpansions) const;
 	[[nodiscard]] int GetInt(std::string_view key, int defaultValue=0) const;
 	[[nodiscard]] intptr_t GetInteger(std::string_view key, intptr_t defaultValue=0) const;
 	[[nodiscard]] long long GetLongLong(std::string_view key, long long defaultValue=0) const;

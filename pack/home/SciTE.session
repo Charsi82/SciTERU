@@ -6,6 +6,7 @@ position.width=1409
 position.height=832
 position.maximize=0
 
+
 toolbar.visible=1
 tabbar.visible=1
 statusbar.visible=1
@@ -25,5 +26,3 @@ sidebar.win=0
 output.code.page=0
 highlighting.identical.text=1
 font.set=0
-sidebar.fn.show.flags=0
-sidebar.fn.show.params=1

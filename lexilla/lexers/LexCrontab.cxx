@@ -48,12 +48,12 @@ static void ColouriseNncrontabDoc(Sci_PositionU startPos, Sci_Position length, i
 	WordList &modifier = *keywordLists[2];
 #ifdef RB_FRIM
 	//!-start-[ForthImprovement]
-	WordList &word1 = *keywordLists[5];
-	WordList &word2 = *keywordLists[6];
-	WordList &word3 = *keywordLists[7];
-	WordList &word4 = *keywordLists[8];
-	WordList &word5 = *keywordLists[9];
-	WordList &word6 = *keywordLists[10];
+	WordList *word1 = keywordLists[5];
+	WordList *word2 = keywordLists[6];
+	WordList *word3 = keywordLists[7];
+	WordList *word4 = keywordLists[8];
+	WordList *word5 = keywordLists[9];
+	WordList *word6 = keywordLists[10];
 	//!-end-[ForthImprovement]
 #endif // RB_FRIM
 
@@ -204,22 +204,22 @@ static void ColouriseNncrontabDoc(Sci_PositionU startPos, Sci_Position length, i
 #ifdef RB_FRIM
 						//!-start-[ForthImprovement]
 					}
-					  else if (word1.InList(buffer)) {
+					  else if (word1 && word1->InList(buffer)) {
 						styler.ColourTo(i - 1, SCE_NNCRONTAB_WORD1);
 					}
-					  else if (word2.InList(buffer)) {
+					  else if (word2 && word2->InList(buffer)) {
 						styler.ColourTo(i - 1, SCE_NNCRONTAB_WORD2);
 					}
-					  else if (word3.InList(buffer)) {
+					  else if (word3 && word3->InList(buffer)) {
 						styler.ColourTo(i - 1, SCE_NNCRONTAB_WORD3);
 					}
-					  else if (word4.InList(buffer)) {
+					  else if (word4 && word4->InList(buffer)) {
 						styler.ColourTo(i - 1, SCE_NNCRONTAB_WORD4);
 					}
-					  else if (word5.InList(buffer)) {
+					  else if (word5 && word5->InList(buffer)) {
 						styler.ColourTo(i - 1, SCE_NNCRONTAB_WORD5);
 					}
-					  else if (word6.InList(buffer)) {
+					  else if (word6 && word6->InList(buffer)) {
 						styler.ColourTo(i - 1, SCE_NNCRONTAB_WORD6);
 						//!-end-[ForthImprovement]
 #endif // RB_FRIM
@@ -261,16 +261,14 @@ static void FoldNncrontabDoc(Sci_PositionU startPos, Sci_Position length, int in
 	int level = styler.LevelAt(line);
 	int levelIndent = 0;
 	Sci_PositionU endPos = startPos + length;
-	char word[256];
-	int wordlen = 0;
+	std::string word(256, '\0');
 	int style = initStyle;
 	// Scan for tokens
 	for (Sci_PositionU i = startPos; i < endPos; i++) {
-		int c = styler.SafeGetCharAt(i, '\n');
+		const char c = styler.SafeGetCharAt(i, '\n');
 		style = styler.StyleAt(i);
-		if (c == '\n' || c == '\r' || c == '\t' || c == ' ') {
-			if (wordlen) { // done with token
-				word[wordlen] = '\0';
+		if (AnyOf(c, '\n', '\r', '\t', ' ')) {
+			if (word.length()) { // done with token
 				// CheckFoldPoint
 				if (fold_begin.InList(word)) {
 					levelIndent += 1;
@@ -279,20 +277,11 @@ static void FoldNncrontabDoc(Sci_PositionU startPos, Sci_Position length, int in
 					if (fold_end.InList(word)) {
 						levelIndent -= 1;
 					}
-				wordlen = 0;
+				word.clear();
 			}
 		}
 		else if (!(style == SCE_NNCRONTAB_COMMENT || style == SCE_NNCRONTAB_STRING)) {
-			if (wordlen) {
-				if (wordlen < 255) {
-					word[wordlen] = static_cast<char>(c);
-					wordlen++;
-				}
-			}
-			else { // start scanning at first word character
-				word[0] = static_cast<char>(c);
-				wordlen = 1;
-			}
+			word += c;
 		}
 		if (c == '\n') { // line end
 			if (levelIndent > 0) {
@@ -330,7 +319,7 @@ static const char * const cronWordListDesc[] = {
 	"user defined words 6",
 	//!-end-[ForthImprovement]
 #endif // RB_FRIM
-	0
+	nullptr
 };
 
 #ifdef RB_FRIM

@@ -92,6 +92,10 @@ public:
 	virtual bool OnStyle(Scintilla::Position, Scintilla::Position, int, StyleWriter *) {
 		return false;
 	}
+#ifdef RB_HSC
+	virtual void OnHotSpot(Scintilla::Position, Scintilla::Position) {};
+#endif // RB_HSC
+
 #ifdef RB_ODBCLK
 	virtual bool OnDoubleClick(int) { return false; } //!-change-[OnDoubleClick]
 #else
@@ -139,9 +143,9 @@ public:
 	virtual void OnTabMove(int, int) {};
 #endif // RB_ONTABMOVE
 
-#ifdef RB_OFP
+#ifdef RB_ON_FIND_PROP
 	virtual void OnFindProperty(const char*) {};
-#endif // RB_OFP
+#endif // RB_ON_FIND_PROP
 
 #ifdef RB_ONKEY
 	virtual bool OnKey(int, int, char) { return false; } //!-change-[OnKey]

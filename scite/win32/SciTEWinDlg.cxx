@@ -54,13 +54,11 @@ void FlashThisWindow(
 	HWND hWnd,    		///< Window to flash handle.
 	int duration) noexcept {	///< Duration of the flash state.
 
-	HDC hDC = ::GetDC(hWnd);
-	if (hDC) {
+	if (GdiDC dc(hWnd); dc) {
 		RECT rc;
 		::GetClientRect(hWnd, &rc);
-		::FillRect(hDC, &rc, GetStockBrush(BLACK_BRUSH));
+		::FillRect(dc.get(), &rc, GetStockBrush(BLACK_BRUSH));
 		::Sleep(duration);
-		::ReleaseDC(hWnd, hDC);
 	}
 	::InvalidateRect(hWnd, nullptr, true);
 }
@@ -95,15 +93,15 @@ void PlayThisSound(
 	}
 	if (!bPlayOK && soundFreq >= 0) {	// The sound could no be played, or user gave a frequency
 		// Will use the speaker to generate a sound
-		if (soundFreq < 37 || soundFreq > 32767) {
-			soundFreq = 440;
+		constexpr int minFrequency = 37;
+		constexpr int maxFrequency = 32767;
+		constexpr int defaultFrequency = 440;
+		if (soundFreq < minFrequency || soundFreq > maxFrequency) {
+			soundFreq = defaultFrequency;
 		}
-		if (duration < 50) {
-			duration = 50;
-		}
-		if (duration > 5000) {	// Don't play too long...
-			duration = 5000;
-		}
+		constexpr int minDuration = 50;
+		constexpr int maxDuration = 5000;
+		duration = std::clamp(duration, minDuration, maxDuration);
 		// soundFreq and duration are not used on Win9x.
 		// On those systems, PC will either use the default sound event or
 		// emit a standard speaker sound.
@@ -354,7 +352,7 @@ bool SciTEWin::OpenDialog(const FilePath &directory, const GUI::gui_string &file
 	if (!openFilterDefault.empty()) {
 		std::vector<GUI::gui_string>::iterator itFilter = std::ranges::find(filters, openFilterDefault);
 		if (itFilter != filters.end()) {
-			filterDefault = static_cast<DWORD>(std::distance(filters.begin(), itFilter)) / 2 + 1;
+			filterDefault = (static_cast<DWORD>(std::distance(filters.begin(), itFilter)) / 2) + 1;
 		}
 	}
 	GUI::gui_string openFilter = DialogFilterFromProperty(filesFilter);
@@ -575,7 +573,7 @@ void SciTEWin::Print(
 	pdlg.nFromPage = 1;
 	pdlg.nToPage = 1;
 	pdlg.nMinPage = 1;
-	pdlg.nMaxPage = 0xffffU; // We do not know how many pages in the
+	pdlg.nMaxPage = USHRT_MAX; // We do not know how many pages in the
 	// document until the printer is selected and the paper size is known.
 	pdlg.nCopies = 1;
 	pdlg.hDC = {};
@@ -603,7 +601,8 @@ void SciTEWin::Print(
 
 	HDC hdc = pdlg.hDC;
 
-	GUI::Rectangle rectMargins, rectPhysMargins;
+	GUI::Rectangle rectMargins;
+	GUI::Rectangle rectPhysMargins;
 	GUI::Point ptPage;
 	GUI::Point ptDpi;
 
@@ -647,28 +646,22 @@ void SciTEWin::Print(
 		WCHAR localeInfo[3] {};
 		::GetLocaleInfoW(LOCALE_USER_DEFAULT, LOCALE_IMEASURE, localeInfo, 3);
 
-		if (localeInfo[0] == '0') {	// Metric system. '1' is US System
-			rectSetup.left = MulDiv(pagesetupMargin.left, ptDpi.x, 2540);
-			rectSetup.top = MulDiv(pagesetupMargin.top, ptDpi.y, 2540);
-			rectSetup.right	= MulDiv(pagesetupMargin.right, ptDpi.x, 2540);
-			rectSetup.bottom	= MulDiv(pagesetupMargin.bottom, ptDpi.y, 2540);
-		} else {
-			rectSetup.left	= MulDiv(pagesetupMargin.left, ptDpi.x, 1000);
-			rectSetup.top	= MulDiv(pagesetupMargin.top, ptDpi.y, 1000);
-			rectSetup.right	= MulDiv(pagesetupMargin.right, ptDpi.x, 1000);
-			rectSetup.bottom	= MulDiv(pagesetupMargin.bottom, ptDpi.y, 1000);
-		}
+		const int conversion = (localeInfo[0] == '0') ? 2540 : 1000;	// Metric system. '1' is US System
+		rectSetup.left = MulDiv(pagesetupMargin.left, ptDpi.x, conversion);
+		rectSetup.top = MulDiv(pagesetupMargin.top, ptDpi.y, conversion);
+		rectSetup.right	= MulDiv(pagesetupMargin.right, ptDpi.x, conversion);
+		rectSetup.bottom = MulDiv(pagesetupMargin.bottom, ptDpi.y, conversion);
 
 		// Don't reduce margins below the minimum printable area
-		rectMargins.left	= std::max(rectPhysMargins.left, rectSetup.left);
+		rectMargins.left = std::max(rectPhysMargins.left, rectSetup.left);
 		rectMargins.top	= std::max(rectPhysMargins.top, rectSetup.top);
-		rectMargins.right	= std::max(rectPhysMargins.right, rectSetup.right);
-		rectMargins.bottom	= std::max(rectPhysMargins.bottom, rectSetup.bottom);
+		rectMargins.right = std::max(rectPhysMargins.right, rectSetup.right);
+		rectMargins.bottom = std::max(rectPhysMargins.bottom, rectSetup.bottom);
 	} else {
-		rectMargins.left	= rectPhysMargins.left;
+		rectMargins.left = rectPhysMargins.left;
 		rectMargins.top	= rectPhysMargins.top;
-		rectMargins.right	= rectPhysMargins.right;
-		rectMargins.bottom	= rectPhysMargins.bottom;
+		rectMargins.right = rectPhysMargins.right;
+		rectMargins.bottom = rectPhysMargins.bottom;
 	}
 
 	// rectMargins now contains the values used to shrink the printable
@@ -689,9 +682,13 @@ void SciTEWin::Print(
 	std::string headerStyle = props.GetString("print.header.style");
 	StyleDefinition sdHeader(headerStyle);
 
+	constexpr int defaultFontSize = 9;
+	constexpr int pointsPerInch = 72;
+
 	int headerLineHeight = ::MulDiv(
-				       (sdHeader.specified & StyleDefinition::sdSize) ? sdHeader.size : 9,
-				       ptDpi.y, 72);
+				       (sdHeader.specified & StyleDefinition::sdSize) ? sdHeader.size : defaultFontSize,
+				       ptDpi.y, pointsPerInch);
+
 	HFONT fontHeader = ::CreateFontA(headerLineHeight,
 					 0, 0, 0,
 					 static_cast<int>(sdHeader.weight),
@@ -708,8 +705,8 @@ void SciTEWin::Print(
 	StyleDefinition sdFooter(footerStyle);
 
 	int footerLineHeight = ::MulDiv(
-				       (sdFooter.specified & StyleDefinition::sdSize) ? sdFooter.size : 9,
-				       ptDpi.y, 72);
+				       (sdFooter.specified & StyleDefinition::sdSize) ? sdFooter.size : defaultFontSize,
+				       ptDpi.y, pointsPerInch);
 	HFONT fontFooter = ::CreateFontA(footerLineHeight,
 					 0, 0, 0,
 					 static_cast<int>(sdFooter.weight),
@@ -758,13 +755,13 @@ void SciTEWin::Print(
 	frPrint.rcPage.right = ptPage.x - rectPhysMargins.left - rectPhysMargins.right - 1;
 	frPrint.rcPage.bottom = ptPage.y - rectPhysMargins.top - rectPhysMargins.bottom - 1;
 	if (!headerFormat.empty()) {
-		frPrint.rc.top += headerLineHeight + headerLineHeight / 2;
+		frPrint.rc.top += headerLineHeight + (headerLineHeight / 2);
 	}
 	if (!footerFormat.empty()) {
-		frPrint.rc.bottom -= footerLineHeight + footerLineHeight / 2;
+		frPrint.rc.bottom -= footerLineHeight + (footerLineHeight / 2);
 	}
 	// Print each page
-	int pageNum = 1;
+	WORD pageNum = 1;
 	PropSetFile propsPrint;
 	propsPrint.superPS = &props;
 	SetFileProperties(propsPrint);
@@ -776,6 +773,8 @@ void SciTEWin::Print(
 		const std::string pageString = std::to_string(pageNum);
 		propsPrint.Set("CurrentPage", pageString);
 
+		constexpr int smallIndent = 5;
+
 		if (printPage) {
 			::StartPage(hdc);
 
@@ -785,18 +784,18 @@ void SciTEWin::Print(
 				::SetBkColor(hdc, sdHeader.Back());
 				::SelectObject(hdc, fontHeader);
 				const UINT ta = ::SetTextAlign(hdc, TA_BOTTOM);
-				RECT rcw = {frPrint.rc.left, frPrint.rc.top - headerLineHeight - headerLineHeight / 2,
-					    frPrint.rc.right, frPrint.rc.top - headerLineHeight / 2
+				RECT rcw = {frPrint.rc.left, frPrint.rc.top - headerLineHeight - (headerLineHeight / 2),
+					    frPrint.rc.right, frPrint.rc.top - (headerLineHeight / 2)
 					   };
 				rcw.bottom = rcw.top + headerLineHeight;
-				::ExtTextOutW(hdc, frPrint.rc.left + 5, frPrint.rc.top - headerLineHeight / 2,
+				::ExtTextOutW(hdc, frPrint.rc.left + smallIndent, frPrint.rc.top - (headerLineHeight / 2),
 					      ETO_OPAQUE, &rcw, sHeader.c_str(),
 					      static_cast<int>(sHeader.length()), nullptr);
 				::SetTextAlign(hdc, ta);
 				HPEN pen = ::CreatePen(0, 1, sdHeader.Fore());
 				HPEN penOld = SelectPen(hdc, pen);
-				::MoveToEx(hdc, frPrint.rc.left, frPrint.rc.top - headerLineHeight / 4, nullptr);
-				::LineTo(hdc, frPrint.rc.right, frPrint.rc.top - headerLineHeight / 4);
+				::MoveToEx(hdc, frPrint.rc.left, frPrint.rc.top - (headerLineHeight / 4), nullptr);
+				::LineTo(hdc, frPrint.rc.right, frPrint.rc.top - (headerLineHeight / 4));
 				SelectPen(hdc, penOld);
 				DeletePen(pen);
 			}
@@ -814,18 +813,18 @@ void SciTEWin::Print(
 				::SetBkColor(hdc, sdFooter.Back());
 				::SelectObject(hdc, fontFooter);
 				const UINT ta = ::SetTextAlign(hdc, TA_TOP);
-				const RECT rcw = {frPrint.rc.left, frPrint.rc.bottom + footerLineHeight / 2,
-					    frPrint.rc.right, frPrint.rc.bottom + footerLineHeight + footerLineHeight / 2
+				const RECT rcw = {frPrint.rc.left, frPrint.rc.bottom + (footerLineHeight / 2),
+					    frPrint.rc.right, frPrint.rc.bottom + footerLineHeight + (footerLineHeight / 2)
 					   };
-				::ExtTextOutW(hdc, frPrint.rc.left + 5, frPrint.rc.bottom + footerLineHeight / 2,
+				::ExtTextOutW(hdc, frPrint.rc.left + smallIndent, frPrint.rc.bottom + (footerLineHeight / 2),
 					      ETO_OPAQUE, &rcw, sFooter.c_str(),
 					      static_cast<int>(sFooter.length()), nullptr);
 				::SetTextAlign(hdc, ta);
 				HPEN pen = ::CreatePen(0, 1, sdFooter.Fore());
 				HPEN penOld = SelectPen(hdc, pen);
 				::SetBkColor(hdc, sdFooter.Fore());
-				::MoveToEx(hdc, frPrint.rc.left, frPrint.rc.bottom + footerLineHeight / 4, nullptr);
-				::LineTo(hdc, frPrint.rc.right, frPrint.rc.bottom + footerLineHeight / 4);
+				::MoveToEx(hdc, frPrint.rc.left, frPrint.rc.bottom + (footerLineHeight / 4), nullptr);
+				::LineTo(hdc, frPrint.rc.right, frPrint.rc.bottom + (footerLineHeight / 4));
 				SelectPen(hdc, penOld);
 				DeletePen(pen);
 			}
@@ -1434,9 +1433,8 @@ BOOL SciTEWin::GrepMessage(HWND hDlg, UINT message, WPARAM wParam) {
 				::EndDialog(hDlg, IDOK);
 				wFindInFiles.Destroy();
 				return TRUE;
-			} else {
-				return FALSE;
 			}
+			return FALSE;
 		} else if (ControlIDOfWParam(wParam) == IDDOTDOT) {
 			FilePath directory(dlg.ItemTextG(IDDIRECTORY));
 			directory = directory.Directory();
@@ -1558,7 +1556,7 @@ void SciTEWin::FindReplace(bool replace) {
 	replacing = replace;
 }
 
-void SciTEWin::DestroyFindReplace() {
+void SciTEWin::DestroyFindReplace() noexcept {
 	if (wFindReplace.Created()) {
 		::EndDialog(HwndOf(wFindReplace), IDCANCEL);
 		wFindReplace.Destroy();
@@ -1581,8 +1579,9 @@ BOOL SciTEWin::GoLineMessage(HWND hDlg, UINT message, WPARAM wParam) {
 			}
 
 			LocaliseDialog(hDlg);
-			::SendDlgItemMessage(hDlg, IDGOLINE, EM_LIMITTEXT, 10, 1);
-			::SendDlgItemMessage(hDlg, IDGOLINECHAR, EM_LIMITTEXT, 10, 1);
+			constexpr int digits = 10;
+			::SendDlgItemMessage(hDlg, IDGOLINE, EM_LIMITTEXT, digits, 1);
+			::SendDlgItemMessage(hDlg, IDGOLINECHAR, EM_LIMITTEXT, digits, 1);
 			dlg.SetItemText(IDCURRLINE, std::to_wstring(lineNumber));
 			dlg.SetItemText(IDCURRLINECHAR, std::to_wstring(characterOnLine));
 			dlg.SetItemText(IDLASTLINE, std::to_wstring(wEditor.LineCount()));
@@ -1680,16 +1679,13 @@ BOOL SciTEWin::TabSizeMessage(HWND hDlg, UINT message, WPARAM wParam) {
 
 	case WM_INITDIALOG: {
 			LocaliseDialog(hDlg);
+			constexpr int maxTabSize = 99;
 			::SendDlgItemMessage(hDlg, IDTABSIZE, EM_LIMITTEXT, 2, 1);
-			int tabSize = wEditor.TabWidth();
-			if (tabSize > 99)
-				tabSize = 99;
+			const int tabSize = std::min(wEditor.TabWidth(), maxTabSize);
 			dlg.SetItemText(IDTABSIZE, std::to_wstring(tabSize));
 
 			::SendDlgItemMessage(hDlg, IDINDENTSIZE, EM_LIMITTEXT, 2, 1);
-			int indentSize = wEditor.Indent();
-			if (indentSize > 99)
-				indentSize = 99;
+			const int indentSize = std::min(wEditor.Indent(), maxTabSize);
 			dlg.SetItemText(IDINDENTSIZE, std::to_wstring(indentSize));
 
 			::CheckDlgButton(hDlg, IDUSETABS, wEditor.UseTabs());
@@ -1763,13 +1759,13 @@ BOOL SciTEWin::ParametersMessage(HWND hDlg, UINT message, WPARAM wParam) {
 				dlg.SetItemText(IDCMD, sCommand);
 			}
 
-#ifdef RB_ICPW
+#ifdef RB_ICON_PARAM_WINDOW
 			else
 			{
 				HICON hIcon = LoadIcon(hInstance, L"SciTE");
 				if (hIcon) SendMessage(hDlg, WM_SETICON, (WPARAM)ICON_BIG, (LPARAM)hIcon);
 			}
-#endif // RB_ICPW
+#endif // RB_ICON_PARAM_WINDOW
 
 			for (int param = 0; param < maxParam; param++) {
 				std::string paramText = StdStringFromInteger(param + 1);

@@ -1,234 +1,349 @@
 -------------------------
 -- Demo Tab for SideBar
 -------------------------
+
+local style_base = {
+	set = function(self, k, v) self.data[k] = v end,
+	get = function(self, k)
+		if k then return self.data[k] end
+		local ret = {}
+		if self.data['font'] then ret[#ret + 1] = 'font:' .. self.data['font'] end
+		if self.data['size'] then ret[#ret + 1] = 'size:' .. self.data['size'] end
+		if self.data['fore'] then ret[#ret + 1] = 'fore:' .. self.data['fore'] end
+		if self.data['back'] then ret[#ret + 1] = 'back:' .. self.data['back'] end
+		if self.data['italics'] ~= nil then ret[#ret + 1] = self.data['italics'] and 'italics' or 'notitalics' end
+		if self.data['bold'] ~= nil then ret[#ret + 1] = self.data['bold'] and 'bold' or 'notbold' end
+		if self.data['eolfilled'] ~= nil then ret[#ret + 1] = self.data['eolfilled'] and 'eolfilled' or 'noteolfilled' end
+		if self.data['underlined'] ~= nil then ret[#ret + 1] = self.data['underlined'] and 'underlined' or 'notunderlined' end
+		if self.data['changeable'] ~= nil then ret[#ret + 1] = self.data['changeable'] and 'changeable' or 'notchangeable' end
+		if self.data['visible'] ~= nil then ret[#ret + 1] = self.data['visible'] and 'visible' or 'notvisible' end
+		if self.data['case'] ~= nil then ret[#ret + 1] = 'case:' .. self.data['case'] end
+		if self.data['hotspot'] then ret[#ret + 1] = 'hotspot' end
+		return table.concat(ret, ',')
+	end,
+	parse = function(self, src)
+		if not self.original then self.original = src end
+		self.data = {}
+		local value = src:match('font:([^,]+)')
+		if value then self.data['font'] = value end
+		value = src:match('size:([^,]+)')
+		if value then self.data['size'] = value end
+		value = src:match('fore:([^,]+)')
+		if value then self.data['fore'] = value end
+		value = src:match('back:([^,]+)')
+		if value then self.data['back'] = value end
+		value = src:match('italics')
+		if value then self.data['italics'] = true end
+		value = src:match('notitalics')
+		if value then self.data['italics'] = false end
+		value = src:match('bold')
+		if value then self.data['bold'] = true end
+		value = src:match('notbold')
+		if value then self.data['bold'] = false end
+		value = src:match('eolfilled')
+		if value then self.data['eolfilled'] = true end
+		value = src:match('noteolfilled')
+		if value then self.data['eolfilled'] = false end
+		value = src:match('underlined')
+		if value then self.data['underlined'] = true end
+		value = src:match('notunderlined')
+		if value then self.data['underlined'] = false end
+		value = src:match('visible')
+		if value then self.data['visible'] = true end
+		value = src:match('notvisible')
+		if value then self.data['visible'] = false end
+		value = src:match('changeable')
+		if value then self.data['changeable'] = true end
+		value = src:match('notchangeable')
+		if value then self.data['changeable'] = false end
+		value = src:match('hotspot')
+		if value then self.data['hotspot'] = true end
+		value = src:match('case:([mulc])')
+		if value then self.data['case'] = value end
+	end,
+	reset = function(self, k)
+		if not k then
+			if self.original then self:parse(self.original) end
+			return
+		end
+		if self.data[k] then
+			self.data[k] = nil
+		end
+	end
+}
+
+local function style_func()
+	return setmetatable({data = {}}, {__index = style_base})
+end
+
+local function get_lexer_names()
+	local function file_lines(filename)
+		local text = ''
+		local file<close> = io.open(filename)
+		if file then text = file:read("a") end
+		return text:split("\r?\n")
+	end
+
+	local lexer_names = {}
+	for _, line in ipairs(file_lines("SciTEGlobal.properties")) do
+		local fn = line:match("^import (languages.+)")
+		if fn then
+			local fname = fn .. ".properties"
+			local flines = file_lines(fname)
+			for _, line in ipairs(flines) do
+				local fext, lexname = line:match("^lexer%.%*%.(.+)=(.+)")
+				if lexname then
+					lexer_names[fext] = lexname
+				end
+				local fpatt, lexname = line:match("^lexer%.%$%((file%.patterns%..+)%)=(.+)")
+				if lexname then
+					-- print('patt:', fpatt)
+					local fexts = props[fpatt]:split(';')
+					for _, item in ipairs(fexts) do
+						lexer_names[item:gsub('%*%.', '')] = lexname
+					end
+				end
+			end
+		end
+	end
+	return lexer_names
+end
+
 return function(tabs, panel_width, colorback, colorfore)
 	if (tonumber(props['sidebar.demo']) or 0) ~= 1 then return end
 	local tab4 = gui.panel(panel_width)
 	local label_text
 	local label_icon
 	local callbacks = {}
-	local BM_FILE_IDX = 2
-	local BM_LINE_IDX = 13
+	local on_scroll_handler = {}
 	-------------------
-	-- test bookmarks
-	local tree_style = 0 + 0x0001 + 0x0002 + 0x0004 --  + 0x4000
-	+ 0x0800
-	local bm_test = true
-	if bm_test then
-		local bm_file = props['SciteUserHome'] .. "\\bookmarks.lst"
-		local ini = gui.ini_file(bm_file)
+	do
+		local label_props = tab4:add_label(gui.SS.LEFT)
+		label_props:position(20, 98)
+		
+		local cbbox = tab4:add_combobox(gui.CBS.DROPDOWNLIST + gui.CBS.AUTOHSCROLL)
+		local ComboBoxLexers_ID = cbbox:get_ctrl_id()
+		cbbox:position(65, 67)
+		cbbox:size(120, 20)
+		local lexers_names = get_lexer_names()
+		local lexers = {}
+		props['menu.language']:gsub("([^|]*)|([^|]*)|([^|]*)|",
+			function(caption,ext,hotkey) lexers[#lexers+1]= lexers_names[ext] or ('none:'..ext) end)
+		for i = 1, #lexers do cbbox:cb_append(lexers[i]) end
+		local curr_lexer_idx = #lexers-2 --31
+		local curr_style_idx = 3
+		local curr_style = style_func()
+		
+		local foreR, foreG, foreB = 0,0,0
+		local function UpdateFore()
+			local color = string.format("#%02X%02X%02X", foreR, foreG, foreB)
+			curr_style:set("fore", color)
+		end
+		local backR, backG, backB = 255,255,255
+		local function UpdateBack()
+			local color = string.format("#%02X%02X%02X", backR, backG, backB)
+			curr_style:set("back", color)
+		end
+		
+		local function get_target_style()
+			return string.format("style.%s.%d", lexers[curr_lexer_idx + 1], curr_style_idx)
+		end
+		
+		local function UpdateProps()
+			local target_style = get_target_style()
+			props[target_style] = curr_style:get()
+			label_props:set_text(target_style..' = '..props[target_style])
+			if props['Language']==lexers[curr_lexer_idx + 1] then
+				scite.MenuCommand(IDM_LANGUAGE + curr_lexer_idx) --apply style
+			end
+		end
+		
+		local chbox4 = tab4:add_checkbox("жирный", true)
+		chbox4:position(20, 120)
+		callbacks[chbox4:get_ctrl_id()] = function()
+		-- 0 - пусто 1 выставлено 2 дефолт
+			local state = false
+			local check_state = chbox4:check()
+			-- print('chbox bold',check_state)
+			if check_state==0 then state=false end
+			if check_state==1 then state=true end
+			curr_style:set("bold", state)
+			UpdateProps()
+		end
+		
+		local chbox5 = tab4:add_checkbox("курсив", true)
+		local _x,_y = chbox4:position()
+		local _w,_h = chbox4:size()
+		chbox5:position(_x + _w, _y)
+		callbacks[chbox5:get_ctrl_id()] = function()
+			local state = false
+			local check_state = chbox5:check()
+			if check_state==0 then state=false end
+			if check_state==1 then state=true end
+			curr_style:set("italics", state)
+			UpdateProps()
+		end
+		
+		local chbox6 = tab4:add_checkbox("eolfilled", true)
+		local _x,_y = chbox5:position()
+		local _w,_h = chbox5:size()
+		chbox6:position(_x + _w, _y)
+		callbacks[chbox6:get_ctrl_id()] = function()
+			local state = false
+			local check_state = chbox6:check()
+			if check_state==0 then state=false end
+			if check_state==1 then state=true end
+			curr_style:set("eolfilled", state)
+			UpdateProps()
+		end
+		
+		local editbox = tab4:add_editbox("0", gui.ECS.CENTER + gui.ECS.NOHIDESEL)
+		editbox:position(230, 68)
+		editbox:size(40, 20)
+		
 
-		--[[ treeview styles
-#define TVS_HASBUTTONS          0x0001
-#define TVS_HASLINES            0x0002
-#define TVS_LINESATROOT         0x0004
-#define TVS_EDITLABELS          0x0008
-#define TVS_DISABLEDRAGDROP     0x0010
-#define TVS_SHOWSELALWAYS       0x0020
-#define TVS_RTLREADING          0x0040
-
-#define TVS_NOTOOLTIPS          0x0080
-#define TVS_CHECKBOXES          0x0100
-#define TVS_TRACKSELECT         0x0200
-#define TVS_SINGLEEXPAND        0x0400
-#define TVS_INFOTIP             0x0800
-#define TVS_FULLROWSELECT       0x1000
-#define TVS_NOSCROLL            0x2000
-#define TVS_NONEVENHEIGHT       0x4000
-#define TVS_NOHSCROLL           0x8000  // TVS_NOSCROLL overrides this
-]]
-
-		local bm_label = tab4:add_label(0, "Bookmarks Tree:")
-		bm_label:position(50, 70)
-		local tree_bookmarks = tab4:add_tree(tree_style)
-		local lw, lh = bm_label:size()
-		tree_bookmarks:position(20, 70 + lh)
-		tree_bookmarks:size(260, 300)
-		tree_bookmarks:on_tip(function(item)
-			local name = tree_bookmarks:tree_get_item_text(item)
-			local line = tonumber(name:match("^%[(%d+)%]"))
-			if not line then return tree_bookmarks:tree_get_item_data(item) end
+		local trbar_FR,trbar_FG,trbar_FB
+		local trbar_BR,trbar_BG,trbar_BB
+		local function ReadStyle()
+			local target_style = get_target_style()
+			local style = props[target_style]
+			curr_style:parse(style)
+			label_props:set_text(target_style..' = '..style)
+			
+			local bold = curr_style:get("bold")
+			if bold==true then chbox4:check(1)
+			elseif bold==false then chbox4:check(0)
+			else chbox4:check(2) end
+			
+			local bold = curr_style:get("italics")
+			if bold==true then chbox5:check(1)
+			elseif bold==false then chbox5:check(0)
+			else chbox5:check(2) end
+			
+			local bold = curr_style:get("eolfilled")
+			if bold==true then chbox6:check(1)
+			elseif bold==false then chbox6:check(0)
+			else chbox6:check(2) end
+			
+			foreR, foreG, foreB = 0, 0, 0
+			local color = curr_style:get("fore")
+			if color then
+				local _r,_g,_b = color:match("#(%x%x)(%x%x)(%x%x)")
+				if _b then
+					foreR, foreG, foreB = tonumber(_r, 16) or 0, tonumber(_g, 16) or 0, tonumber(_b, 16) or 0
+				end
+			end
+			trbar_FR:set_pos(foreR)
+			trbar_FG:set_pos(foreG)
+			trbar_FB:set_pos(foreB)
+			
+			backR, backG, backB = 255, 255, 255
+			local color = curr_style:get("back")
+			if color then
+				local _r,_g,_b = color:match("#(%x%x)(%x%x)(%x%x)")
+				if _b then
+					backR, backG, backB = tonumber(_r, 16) or 255, tonumber(_g, 16) or 255, tonumber(_b, 16) or 255
+				end
+			end
+			trbar_BR:set_pos(backR)
+			trbar_BG:set_pos(backG)
+			trbar_BB:set_pos(backB)
+		end
+		local updown = tab4:add_updown(editbox, gui.UDS.ALIGNRIGHT + gui.UDS.AUTOBUDDY) -- buddy, style
+		updown:set_range(0, 100)
+		updown:set_current(curr_style_idx)
+		updown:on_updown(function(pos, delta) 
+			curr_style_idx = pos
+			ReadStyle()
 		end)
-
-		local function ShowCompactedLine(line_num)
-			local function GetFoldLine(ln)
-				while editor.FoldExpanded[ln] do ln = ln - 1 end
-				return ln
-			end
-			while not editor.LineVisible[line_num] do
-				local x = GetFoldLine(line_num)
-				editor:ToggleFold(x)
-				line_num = x - 1
+		
+		callbacks[ComboBoxLexers_ID] = function(state)
+			if state == 1 then
+				curr_lexer_idx = cbbox:cb_getcursel()
+				ReadStyle()
 			end
 		end
-
-		local function Bookmarks_GotoLine(sel_item)
-			local name = tree_bookmarks:tree_get_item_text(sel_item)
-			local line = tonumber(name:match("^%[(%d+)%]"))
-			if line then
-				local parent = tree_bookmarks:tree_get_item_parent(sel_item)
-				local path = tree_bookmarks:tree_get_item_data(parent)
-				-- editor:GotoLine(line-1)
-				gui.pass_focus()
-				if props['FilePath'] == path then
-					ShowCompactedLine(line - 1)
-					editor:GotoLine(line - 1)
-				else
-					scite.Open(path)
-					event("OnUpdateUI"):register(function(e)
-						e:removeThisCallback()
-						ShowCompactedLine(line - 1)
-						editor:GotoLine(line - 1)
-						-- gui.pass_focus()
-					end)
-				end
-			end
+		
+		local label_style = tab4:add_label(0, "Стиль:")
+		label_style:position(195, 70)
+		
+		local label_style = tab4:add_label(0, "Лексер:")
+		label_style:position(20, 70)
+		
+		tab4:add_label(0, "R:"):position(20, 150)
+		tab4:add_label(0, "G:"):position(20, 170)
+		tab4:add_label(0, "B:"):position(20, 190)
+		tab4:add_label(0, "R:"):position(20, 250)
+		tab4:add_label(0, "G:"):position(20, 270)
+		tab4:add_label(0, "B:"):position(20, 290)
+		
+		-- fore color trackbars
+		local trackbar_style = gui.TBS.ENABLESELRANGE + gui.TBS.REVERSED
+		trbar_FR = tab4:add_trackbar(trackbar_style) -- style
+		trbar_FR:position(30, 150)
+		trbar_FR:size(240, 16)
+		trbar_FR:range(0, 255)
+		trbar_FR:set_pos(foreR)
+		on_scroll_handler[trbar_FR:get_ctrl_id()] = function(pos) foreR = pos UpdateFore() UpdateProps() end
+		
+		trbar_FG = tab4:add_trackbar(trackbar_style) -- style
+		trbar_FG:position(30, 170)
+		trbar_FG:size(240, 16)
+		trbar_FG:range(0, 255)
+		trbar_FG:set_pos(foreG)
+		on_scroll_handler[trbar_FG:get_ctrl_id()] = function(pos) foreG = pos UpdateFore() UpdateProps() end
+		
+		trbar_FB = tab4:add_trackbar(trackbar_style) -- style
+		trbar_FB:position(30, 190)
+		trbar_FB:size(240, 16)
+		trbar_FB:range(0, 255)
+		trbar_FB:set_pos(foreB)
+		on_scroll_handler[trbar_FB:get_ctrl_id()] = function(pos) foreB = pos UpdateFore() UpdateProps() end
+		
+		-- back color trackbars
+		trbar_BR = tab4:add_trackbar(trackbar_style) -- style
+		trbar_BR:position(30, 250)
+		trbar_BR:size(240, 16)
+		trbar_BR:range(0, 255)
+		trbar_BR:set_pos(backR)
+		on_scroll_handler[trbar_BR:get_ctrl_id()] = function(pos) backR = pos UpdateBack() UpdateProps() end
+		
+		trbar_BG = tab4:add_trackbar(trackbar_style) -- style
+		trbar_BG:position(30, 270)
+		trbar_BG:size(240, 16)
+		trbar_BG:range(0, 255)
+		trbar_BG:set_pos(backG)
+		on_scroll_handler[trbar_BG:get_ctrl_id()] = function(pos) backG = pos UpdateBack() UpdateProps() end
+		
+		trbar_BB = tab4:add_trackbar(trackbar_style) -- style
+		trbar_BB:position(30, 290)
+		trbar_BB:size(240, 16)
+		trbar_BB:range(0, 255)
+		trbar_BB:set_pos(backB)
+		on_scroll_handler[trbar_BB:get_ctrl_id()] = function(pos) backB = pos UpdateBack() UpdateProps() end
+		
+		cbbox:cb_setcursel(curr_lexer_idx)
+		ReadStyle()
+		
+		local btn_save = tab4:add_button("print")
+		btn_save:position(20, 215)
+		btn_save:size(50, 20)
+		callbacks[btn_save:get_ctrl_id()] = function()
+			local target_style = get_target_style()
+			local style = props[target_style]
+			print(target_style.."="..style)
 		end
-
-		tree_bookmarks:on_key(function(key)
-			if key == 13 then -- Enter
-				local item = tree_bookmarks:tree_get_item_selected()
-				Bookmarks_GotoLine(item)
-			end
-		end)
-
-		local table_bookmarks = {}
-		tree_bookmarks:on_double_click(Bookmarks_GotoLine)
-		tree_bookmarks:set_iconlib()
-
-		local function GetLineText(line_number)
-			local ELLIPSIS_LEN = 30
-			local line_text = editor:GetLine(line_number) or ""
-			line_text = line_text:gsub('^%s+', ''):gsub('%s+', ' ')
-			local linenumber = "[" .. (line_number + 1) .. "] "
-			if line_text == '' then return linenumber .. ' - empty line' end
-			line_text = linenumber .. line_text
-			local from, to = utf8.offset(line_text, ELLIPSIS_LEN)
-			if not from then return line_text:to_utf8(editor.CodePage) end
-			return line_text:sub(1, to):to_utf8(editor.CodePage)..'..'
+		local btn_reset = tab4:add_button("reset")
+		btn_reset:position(80, 215)
+		btn_reset:size(50, 20)
+		callbacks[btn_reset:get_ctrl_id()] = function()
+			curr_style:reset()
+			UpdateProps()
+			ReadStyle()
 		end
-
-		local function get_or_add_parent_item()
-			local res = tree_bookmarks:tree_get_item(props['FileNameExt'])
-			if not res then
-				tree_bookmarks:tree_set_insert_mode('sort')
-				res = tree_bookmarks:add_item(props['FileNameExt'], nil, BM_FILE_IDX, BM_FILE_IDX, props['FilePath'])
-				tree_bookmarks:tree_set_insert_mode('last')
-			end
-			return res
-		end
-
-		local function Bookmark_BeforeAdd(line)
-			ini:set_section(PathCollapse(props['FilePath']))
-			ini:write_string(line, GetLineText(line))
-			local parent_item = get_or_add_parent_item()
-			tree_bookmarks:tree_remove_childs(parent_item)
-			for i = 0, editor.LineCount-1 do
-				if (editor:MarkerGet(i) // 2 % 2 == 1) or (i == line) then
-					tree_bookmarks:add_item(GetLineText(i), parent_item, BM_LINE_IDX)
-				end
-			end
-			tree_bookmarks:tree_expand(parent_item)
-		end
-
-		local function Bookmark_BeforeDelete(line)
-			local parent_item = get_or_add_parent_item()
-			if not line then
-				ini:remove_section(PathCollapse(props['FilePath']))
-				tree_bookmarks:tree_remove_item(parent_item)
-			else
-				local bm_count = 0
-				local ml = 0
-				while true do
-					ml = editor:MarkerNext(ml, 2)
-					if (ml == -1) then break end
-					bm_count = bm_count + 1
-					ml = ml + 1
-				end
-				if bm_count < 2 then
-					Bookmark_BeforeDelete()
-				else
-					ini:remove_key(line)
-					local item_to_remove = tree_bookmarks:tree_get_item(GetLineText(line), parent_item)
-					if item_to_remove then
-						tree_bookmarks:tree_remove_item(item_to_remove)
-						-- else
-						-- print('item_to_remove not found',GetLineText(line))
-					end
-				end
-			end
-		end
-
-		AddEventHandler("OnSendEditor", function(id_msg, wp, lp)
-			if id_msg == SCI_MARKERADD then -- wp = line_number, lp = marker_type
-				if lp == 1 then Bookmark_BeforeAdd(wp) end
-			elseif id_msg == SCI_MARKERDELETE then -- wp = line_number, lp = marker_type
-				if lp == 1 then Bookmark_BeforeDelete(wp) end
-			elseif id_msg == SCI_MARKERDELETEALL then -- wp = marker_type
-				if wp == 1 then Bookmark_BeforeDelete() end
-			end
-		end)
-
-		--[[local BTN_TEST_ID = 0
-local btn = gui.button("test",BTN_TEST_ID)
-tab4:add(btn,"none")
-btn:position(20,380)
-btn:size(50,30)
-callbacks[BTN_TEST_ID] = function() gui.pass_focus()
-end]]
-
-		local line_count = 0
-		function LineCountFix()
-			if line_count ~= editor.LineCount then
-				line_count = editor.LineCount
-				-- output:ClearAll()
-				local parent_item
-				local ml = 0
-				while true do
-					ml = editor:MarkerNext(ml, 2)
-					if (ml == -1) then break end
-					-- 				print(i, string.format("%X",editor:MarkerGet(i)))
-					if not parent_item then
-						parent_item = get_or_add_parent_item()
-						tree_bookmarks:tree_remove_childs(parent_item)
-					end
-					tree_bookmarks:add_item(GetLineText(ml), parent_item, BM_LINE_IDX)
-					ml = ml + 1
-				end
-			end
-			return false
-		end
-
-		AddEventHandler("OnInit", function()
-			local t = ini:get_sections()
-			for _, sect in ipairs(t) do
-				local full_path = PathExpand(sect)
-				if shell.fileexists(full_path) then
-					local parent_item = tree_bookmarks:add_item(sect:match('[^\\]+$'), nil, BM_FILE_IDX, BM_FILE_IDX, full_path)
-					ini:set_section(sect)
-					local keys = ini:get_keys()
-					local lines = {}
-					for _, key in ipairs(keys) do
-						local caption = ini:read_string(key, "_line_")
-						lines[#lines + 1] = {caption = caption, id = tonumber(caption:match("%[(%d+)%]")) or 0}
-					end
-					table.sort(lines, function(a, b) return a.id < b.id end)
-					for _, v in ipairs(lines) do tree_bookmarks:add_item(v.caption, parent_item, BM_LINE_IDX) end
-				else
-					ini:remove_section(sect)
-				end
-
-			end
-		end, true)
-
-		AddEventHandler("OnUpdateUI", function()
-			if editor.Focus and props['FileName'] ~= '' and tab4:bounds() then
-				return LineCountFix() -- true - break event
-			end
-		end)
-
-	end -- do
-
+	end
+	-------------------
+	local tree_style = gui.TVS.HASBUTTONS + gui.TVS.HASLINES + gui.TVS.LINESATROOT + gui.TVS.EDITLABELS
 	local tree = tab4:add_tree(tree_style)
 	do
 		if colorback then tree:tree_set_colour(colorfore, colorback) end
@@ -286,17 +401,14 @@ tree:add_item("qwerty3", nil, 1)]]
 		listbox:size(75, 145)
 		for i = 1, 15 do listbox:append("line" .. i, i * i) end
 		callbacks[ListBoxID] = function(state)
-			--[[
-	1 - clicked
-	2 - db clicked
-	4 - focused
-	5 - unfocused
-	]]
+			-- 1 - clicked 2 - db clicked 4 - focused 5 - unfocused
+			if state == 1 then
+				label_text:set_text("list clicked:" .. listbox:get_line_data(listbox:select()))
+			end
 			if state == 2 then
-				-- 	print("db clicked list:",listbox:get_line_text(listbox:select()))
+				-- print("db clicked list:",listbox:get_line_text(listbox:select()))
 				label_text:set_text("list db clicked:" .. listbox:get_line_text(listbox:select()))
 			end
-			if state == 1 then label_text:set_text("list clicked:" .. listbox:get_line_data(listbox:select())) end
 		end
 		-- listbox:insert(idx, "caption"[,data]) -- ok
 		-- listbox:select(10) -- ok
@@ -316,7 +428,7 @@ tree:add_item("qwerty3", nil, 1)]]
 	local Button1_ID = btn:get_ctrl_id()
 	btn:position(290, 260)
 	btn:size(40, 30)
-	callbacks[Button1_ID] = function(state)
+	callbacks[Button1_ID] = function()
 		label_text:set_text('btn_1_clicked')
 		trbar1:selection(30, 60)
 	end
@@ -327,7 +439,7 @@ tree:add_item("qwerty3", nil, 1)]]
 	btn2:position(290 + 10 + btn:size(), 260)
 	btn2:size(40, 30)
 	tab4:set_tiptext(Button2_ID, "кнопка с текстом")
-	callbacks[Button2_ID] = function(state)
+	callbacks[Button2_ID] = function()
 		label_text:set_text('btn_2_clicked')
 		trbar1:sel_clear()
 	end
@@ -344,16 +456,16 @@ tree:add_item("qwerty3", nil, 1)]]
 	local Checkbox1_ID = chbox:get_ctrl_id()
 
 	chbox:position(btn9:position() + 10 + btn9:size(), 258)
-	callbacks[Checkbox1_ID] = function(state) label_text:set_text('checkbox state:' .. (chbox:check())) end
+	callbacks[Checkbox1_ID] = function() label_text:set_text('checkbox state:' .. (chbox:check())) end
 	chbox:check(1)
 
 	local chbox3 = tab4:add_checkbox("threestate", true) -- caption, id, treestate
 	local Checkbox3_ID = chbox3:get_ctrl_id()
 	chbox3:position(chbox:position(), 278)
-	callbacks[Checkbox3_ID] = function(state) label_text:set_text('check3box:' .. chbox3:check()) end
+	callbacks[Checkbox3_ID] = function() label_text:set_text('check3box:' .. chbox3:check()) end
 	tab4:set_tiptext(Checkbox3_ID, "checkbox 3-state")
 
-	callbacks[Button9_ID] = function(state)
+	callbacks[Button9_ID] = function()
 		local sel_item = tree:tree_get_item_selected()
 		if sel_item then tree:tree_remove_item(sel_item) end
 	end
@@ -364,26 +476,26 @@ tree:add_item("qwerty3", nil, 1)]]
 	local RadioBtn1_ID = rbtn:get_ctrl_id()
 	rbtn:position(550, 390)
 	rbtn:check(1)
-	callbacks[RadioBtn1_ID] = function(state) label_text:set_text('radio_11_clicked') end
+	callbacks[RadioBtn1_ID] = function() label_text:set_text('radio_11_clicked') end
 
 	local rbtn2 = tab4:add_radiobutton("radio_12", true) -- caption, stop
 	local RadioBtn2_ID = rbtn2:get_ctrl_id()
 	rbtn2:position(550 + 5 + rbtn:size(), 390)
-	callbacks[RadioBtn2_ID] = function(state) label_text:set_text('radio_12_clicked') end
+	callbacks[RadioBtn2_ID] = function() label_text:set_text('radio_12_clicked') end
 	
 	local rbtn = tab4:add_radiobutton("radio_21") -- caption, stop
 	local RadioBtn3_ID = rbtn:get_ctrl_id()
 	rbtn:position(550, 410)
-	callbacks[RadioBtn3_ID] = function(state) label_text:set_text('radio_21_clicked') end
+	callbacks[RadioBtn3_ID] = function() label_text:set_text('radio_21_clicked') end
 
 	local rbtn2 = tab4:add_radiobutton("radio_22", true) -- caption, stop
 	local RadioBtn4_ID = rbtn2:get_ctrl_id()
 	rbtn2:check(1)
 	rbtn2:position(550 + 5 + rbtn:size(), 410)
-	callbacks[RadioBtn4_ID] = function(state) label_text:set_text('radio_22_clicked') end
+	callbacks[RadioBtn4_ID] = function() label_text:set_text('radio_22_clicked') end
 
-	-- LABEL --
-	--[[
+-- LABEL --
+--[[
 -- text alignment
 left   0
 center 1
@@ -409,14 +521,11 @@ right  2
 ]]
 
 	------- label icon -------
-	label_icon = tab4:add_label(0x00000003)
+	label_icon = tab4:add_label(gui.SS.ICON)
 	label_icon:position(290, 155)
 	label_icon:set_icon([[toolbar\cool.dll]], 25)
 	--------------------------
-	label_text = tab4:add_label(1 --  + 0x00001000
-	+ 0x00001000 --  + 0x00000003
-	-- + 0x0000000E
-	, "StaticText")
+	label_text = tab4:add_label(gui.TA.UPDATECP + gui.SS.SUNKEN, "StaticText")
 	label_text:position(290 + 5 + label_icon:size(), 155)
 	
 	------- TrackBar -------
@@ -435,9 +544,9 @@ right  2
 #define TBS_NOTHUMB             0x0080
 #define TBS_TOOLTIPS            0x0100
 #define TBS_REVERSED            0x0200
+#define TBS_DOWNISLEFT          0x0400
 ]]
-	trbar1 = tab4:add_trackbar(0x20 + 0x200) -- style
-	local TrackBarID = trbar1:get_ctrl_id()
+	trbar1 = tab4:add_trackbar(gui.TBS.ENABLESELRANGE + gui.TBS.REVERSED) -- style
 	trbar1:position(290, 230)
 	trbar1:size(250, 20)
 	-- trbar1:size(20, 250) -- vert
@@ -449,8 +558,7 @@ trbar1:selection(20,80) -- set selection
 trbar1:sel_clear() -- clear selection
 ]]
 	local prog
-	local on_scroll_handler = {}
-	on_scroll_handler[TrackBarID] = function(pos)
+	on_scroll_handler[trbar1:get_ctrl_id()] = function(pos)
 		label_text:set_text("scroll to: " .. pos)
 		prog:set_progress_pos(pos)
 	end
@@ -471,22 +579,19 @@ trbar1:sel_clear() -- clear selection
 #define CBS_LOWERCASE         0x4000L
 ]]
 	-----------------------------------
-	local cbbox = tab4:add_combobox( 0 -- style simple
-	+ 0x0001 + 0x0040)
+	local cbbox = tab4:add_combobox(gui.CBS.SIMPLE + gui.CBS.AUTOHSCROLL)
 	cbbox:position(290, 5)
 	cbbox:size(250, 85)
 	for i = 1, 10 do cbbox:cb_append("text1_" .. i) end
 	cbbox:cb_setcursel(1)
 	-----------------------------------
-	local cbbox = tab4:add_combobox( 0 -- style dropdown
-	+ 0x0002 + 0x0040)
+	local cbbox = tab4:add_combobox(gui.CBS.DROPDOWN + gui.CBS.AUTOHSCROLL)
 	cbbox:position(290, 90)
 	cbbox:size(250, 20)
 	for i = 1, 10 do cbbox:cb_append("text2_" .. i) end
 	cbbox:cb_setcursel(2)
 	------------------------------------
-	local cbbox = tab4:add_combobox( 0 -- style dropdownlist
-	+ 0x0003 + 0x0040)
+	local cbbox = tab4:add_combobox(gui.CBS.DROPDOWNLIST + gui.CBS.AUTOHSCROLL)
 	local ComboBox_ID = cbbox:get_ctrl_id()
 	cbbox:position(290, 120)
 	cbbox:size(250, 20)
@@ -498,7 +603,7 @@ trbar1:sel_clear() -- clear selection
 	cbbox:cb_setcursel(-1) -- clear selection
 	-- cbbox:cb_clear()
 	cbbox:cb_setcursel(3)
-	callbacks[ComboBox_ID] = function(state)
+	callbacks[ComboBox_ID] = function()
 		if state == 1 then
 			-- 			print(cbbox:get_text(), state)
 			label_text:set_text("cbox_text:" .. cbbox:get_text())
@@ -512,7 +617,7 @@ trbar1:sel_clear() -- clear selection
 	tab4:set_tiptext(Button3_ID, "Задает тему для дерева")
 
 	local tree_explorer = false
-	callbacks[Button3_ID] = function(state)
+	callbacks[Button3_ID] = function()
 		tree_explorer = not tree_explorer
 		tree:set_theme(tree_explorer)
 		btn3:set_text(tree_explorer and "Tree 'Normal'" or "Tree 'Explorer'")
@@ -525,7 +630,7 @@ trbar1:sel_clear() -- clear selection
 	tab4:set_tiptext(Button4_ID, "Вкл\\откл. редактирование дерева")
 
 	local tree_editable = false
-	callbacks[Button4_ID] = function(state)
+	callbacks[Button4_ID] = function()
 		tree_editable = not tree_editable
 		tree:tree_set_editable(tree_editable)
 		btn4:set_text(tree_editable and "Tree Edit OFF" or "Tree Edit ON")
@@ -547,12 +652,7 @@ trbar1:sel_clear() -- clear selection
 #define ES_WANTRETURN       0x1000L
 #define ES_NUMBER           0x2000L
 ]]
-	local editbox = tab4:add_editbox("7", 0 -- + 0x2000
-	+ 0x0001 -- + 0x0002
-	+ 0x0100 -- + 0x0800
-	-- + 0x0004
-	-- + 0x1000
-	, 555)
+	local editbox = tab4:add_editbox("7", gui.ECS.CENTER + gui.ECS.NOHIDESEL) -- caption, style
 	editbox:position(480, 155)
 	editbox:size(60, 20)
 
@@ -579,56 +679,23 @@ trbar1:sel_clear() -- clear selection
 	"disabled|print('enabled')",
 	"checked|print('checked')",
 	"with icon|print('checked')",
+	'',
+	"submenu|POPUPBEGIN",
+	"radio item1|check_menu_radio(0)",
+	"radio item2|check_menu_radio(1)",
+	"@test.value|POPUPEND",
 	}
 	tab4_menu:enable_item(3, false)
 	tab4_menu:check_item(4, true)
 	tab4_menu:set_icon(5, props['ICO_FULLSCREEN']) -- from cool.dll
 	
-	---------- background color ------------
-	local r,g,b = tab4:get_background()
-	local label_R = tab4:add_label(0, "R:")
-	label_R:position(290, 390)
-	local label_G = tab4:add_label(0, "G:")
-	label_G:position(290, 410)
-	local label_B = tab4:add_label(0, "B:")
-	label_B:position(290, 430)
-	
-	function set_bk_color()
-		-- print(r,g,b)
-		tab4:set_background(string.format('#%02X%02X%02X',r,g,b))
-		label_R:set_text(('R: %03d'):format(r))
-		label_G:set_text(('G: %03d'):format(g))
-		label_B:set_text(('B: %03d'):format(b))
+	local sm = tab4_menu:get_submenu(7)
+	function check_menu_radio(pos)
+		props['test.value'] = pos
+		sm:set_radio(pos)
+		label_text:set_text('submenu radio '..pos..' clicked')
 	end
-	
-	-- initial demo setting
-	r,g,b = 190,215,200
-	set_bk_color()
-	
-	local trbar_R = tab4:add_trackbar(0x20 + 0x200) -- style
-	local TrackBarR_ID = trbar_R:get_ctrl_id()
-	trbar_R:position(340, 390)
-	trbar_R:size(200, 16)
-	trbar_R:range(0,255)
-	trbar_R:set_pos(r)
-	on_scroll_handler[TrackBarR_ID] = function(pos) r = pos set_bk_color() end
-	
-	local trbar_R = tab4:add_trackbar(0x20 + 0x200) -- style
-	local TrackBarG_ID = trbar_R:get_ctrl_id()
-	trbar_R:position(340, 410)
-	trbar_R:size(200, 16)
-	trbar_R:range(0,255)
-	trbar_R:set_pos(g)
-	on_scroll_handler[TrackBarG_ID] = function(pos) g = pos set_bk_color() end
-	
-	local trbar_R = tab4:add_trackbar(0x20 + 0x200) -- style
-	local TrackBarB_ID = trbar_R:get_ctrl_id()
-	trbar_R:position(340, 430)
-	trbar_R:size(200, 16)
-	trbar_R:range(0,255)
-	trbar_R:set_pos(b)
-	on_scroll_handler[TrackBarB_ID] = function(pos) b = pos set_bk_color() end
-	
+
 	----- iconed_list -------
 	local iconed_list = tab4:add_list(false, false, false) -- singlesel, multiline, large_icons
 	iconed_list:set_iconlib()
@@ -647,11 +714,8 @@ trbar1:sel_clear() -- clear selection
 #define UDS_NOTHOUSANDS         0x0080
 #define UDS_HOTTRACK            0x0100
 ]]
-	local style = 0 --+ 0x0004 + 0x0020 + 0x0080
-	-- +0x0100
-	-- +0x0001
 
-	local updown = tab4:add_updown(editbox, style) -- buddy, style
+	local updown = tab4:add_updown(editbox, 0) -- buddy, style
 	updown:set_range(-10, 10)
 	updown:set_current(7)
 	updown:on_updown( function(pos, delta) label_text:set_text("updown value:" .. pos) end )
@@ -662,7 +726,7 @@ trbar1:sel_clear() -- clear selection
 
 	-------- label with timer --------
 
-	label_timer = tab4:add_label(0x00001000 + 1, os.date("%x %H:%M:%S"))
+	label_timer = tab4:add_label(gui.TA.UPDATECP + gui.SS.SUNKEN, os.date("%x %H:%M:%S"))
 	-- grbox:center_h(label_timer)
 	label_timer:position(26, 31)
 	-- print(label_timer:size())
@@ -748,7 +812,7 @@ trbar1:sel_clear() -- clear selection
 		return string.format("#%02X%02X%02X", r, g, b), string.format("#%02X%02X%02X", (128 + r) % 256 + 1, (128 + g) % 256 + 1, (128 + b) % 256 + 1)
 	end
 	local tt = tab4:add_tooltip(Button99_ID, true):set_text('text tips 1111')
-	callbacks[Button99_ID] = function(state)
+	callbacks[Button99_ID] = function()
 		local ct, cb = gen_color()
 		local txt = ("text tips '%s' '%s'"):format(ct, cb)
 		tt:set_color(gen_color()) -- text color, back color
@@ -761,7 +825,7 @@ trbar1:sel_clear() -- clear selection
 	local Button999_ID = btn999:get_ctrl_id()
 	btn999:position(20, 455)
 	btn999:size(100, 25)
-	callbacks[Button999_ID] = function(state)
+	callbacks[Button999_ID] = function()
 		scite.MenuCommand(IDM_SAVE)
 		scite.ReloadStartupScript()
 	end
@@ -790,9 +854,8 @@ trbar1:sel_clear() -- clear selection
 	
 	---------------------------------
 	tab4:on_paint(function(a)
-		-- print(a.rectangle, a.draw_text)
-		--[[
-        #define PS_SOLID            0
+--[[
+#define PS_SOLID            0
 #define PS_DASH             1       /* -------  */
 #define PS_DOT              2       /* .......  */
 #define PS_DASHDOT          3       /* _._._._  */
@@ -888,8 +951,8 @@ trbar1:sel_clear() -- clear selection
 		
 		a:polygone(points(200))
 		
-		--[[
-		#define HS_HORIZONTAL       0       /* ----- */
+--[[
+#define HS_HORIZONTAL       0       /* ----- */
 #define HS_VERTICAL         1       /* ||||| */
 #define HS_FDIAGONAL        2       /* \\\\\ */
 #define HS_BDIAGONAL        3       /* ///// */
@@ -910,7 +973,7 @@ trbar1:sel_clear() -- clear selection
 		end]]
 
 	end)
-	
+
 	tab4:on_scroll(function(id, pos)
 		local h = on_scroll_handler[id]
 		if h then h(pos) end

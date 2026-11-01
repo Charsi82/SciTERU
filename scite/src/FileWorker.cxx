@@ -65,13 +65,13 @@ void FileLoader::Execute() noexcept {
 
 #ifdef RB_UTF8AC
 			//!-start-[utf8.auto.check]
-			UniMode umCodingCookie = CodingCookieValue(std::string_view(data.data(), lenFile));
+			const auto sv = std::string_view(data.data(), lenFile);
+			UniMode umCodingCookie = CodingCookieValue(sv);
 			if (umCodingCookie == UniMode::uni8Bit && check_utf8 == 2) {
-				if (Has_UTF8_Char(data.data(), lenFile)) {
+				if (Has_UTF8_Char(sv)) {
 					umCodingCookie = UniMode::cookie;
 				}
 			}
-			//convert->set_utf8_autocheck(umCodingCookie == UniMode::uni8Bit && check_utf8 == 1);
 			//!-end-[utf8.auto.check]
 #endif // RB_UTF8AC
 

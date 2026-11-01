@@ -114,18 +114,18 @@ else
 end
 
 local new = ""
-local text = editor:GetSelText()
+local text = GetSelectedText()
 local line
 if text == "" then
-  editor:SelectAll()
-  text = editor:GetSelText()
+  text = editor:GetText()
 elseif string.len(text) ~= editor.Length then
   line = scite.SendEditor(SCI_LINEFROMPOSITION, editor.SelectionStart) + 1
 end
 local pos = editor.SelectionStart
 
 local text = text.."\n"
-for str in string.gmatch(text, "([^\n]*)\n") do
+for _str in string.gmatch(text, "([^\n]*)\n") do
+  local str = _str
   -- format next line
   local newstr = ""
   local fin = ""

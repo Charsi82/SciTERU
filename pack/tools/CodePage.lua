@@ -79,10 +79,9 @@ end
 local function CharsetDetect()
 	if tonumber(props["code.page.866.detect"]) ~= 1 then return false end
 	function CharsetDOS()
-		local a, b
-		a = editor:findtext("[\128-\175][\128-\175][\128-\175]", SCFIND_REGEXP, 0)
+		local a = editor:findtext("[\128-\175][\128-\175][\128-\175]", SCFIND_REGEXP, 0)
 		if a then
-			b = editor:findtext("[\240-\255][\240-\255][\240-\255]", SCFIND_REGEXP, 0)
+			local b = editor:findtext("[\240-\255][\240-\255][\240-\255]", SCFIND_REGEXP, 0)
 			if not b then
 				b = editor:findtext("[\192-\233][\192-\233][\192-\233]", SCFIND_REGEXP, 0)
 			end

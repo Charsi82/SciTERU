@@ -111,7 +111,7 @@ command.name.6.<i>filepattern</i>=Date and Time</div>
 Так же возможна установка отметки перед выбранным пунктом меню.<br>
 Например, так: <span class="example">command.checked.34.<i>filepattern</i>=1</span>.<br>
 <br>
-Текст всех пунктов меню и подменю Tools русифицируется так же как и основное меню - через файл locale.properties.
+Текст всех пунктов меню и подменю Tools русифицируется так же как и основное меню - через файл, указанный в свойстве locale.properties.
 
 <h5 id="ToolsMax">
 [ToolsMax] <span class=desc>(Автор: Moon_aka_Sun, VladVRO)</span></h5>
@@ -125,17 +125,45 @@ command.name.6.<i>filepattern</i>=Date and Time</div>
 <span class="example">user.context.menu.<i>filepattern</i></span> - контекстное меню редактора<br>
 <span class="example">user.tabcontext.menu.<i>filepattern</i></span> - контекстное меню вкладок<br>
 <span class="example">user.outputcontext.menu.<i>filepattern</i></span> - контекстное меню консоли<br>
-С помощью параметров <span class="example">POPUPBEGIN</span> и <span class="example">POPUPEND</span> возможно создание подменю!<br>
+Если параметр не задан в настройках, то отображается стандартное контекстное меню.
 Формат:
 <div class="example">user.context.menu.<i>filepattern</i>=\<br>
 Имя&nbsp;команды1|IDM_COMMAND1|\<br>
 Имя&nbsp;команды2|IDM_COMMAND2|...</div>
-Чтобы вставить разделитель нужно оба поля оставить пустыми
+Чтобы вставить разделитель, нужно оба поля оставить пустыми:
 <div class="example">user.context.menu.<i>filepattern</i>=\<br>
 Имя&nbsp;команды1|IDM_COMMAND1|\<br>
 ||\<br>
 Имя&nbsp;команды2|IDM_COMMAND2|...</div>
-Если параметр не задан в настройках, то отображается стандартное контекстное меню.
+С помощью параметров <span class="example">POPUPBEGIN</span> и <span class="example">POPUPEND</span> возможно создание подменю!<br>
+<div class="example">user.context.menu.<i>filepattern</i>=\<br>
+Имя&nbsp;команды1|IDM_COMMAND1|\<br>
+Заголовок&nbsp;подменю|POPUPBEGIN|\<br>
+&nbsp;Имя&nbsp;команды&nbsp;подменю1|IDM_COMMAND11|\<br>
+&nbsp;Имя&nbsp;команды&nbsp;подменю2|IDM_COMMAND12|\<br>
+&nbsp;Имя&nbsp;команды&nbsp;подменю3|IDM_COMMAND13|\<br>
+Заголовок&nbsp;подменю|POPUPEND|\<br>
+Имя&nbsp;команды2|IDM_COMMAND2|...</div>
+Кроме того, можно создать подменю в виде набора радиокнопок.<br>
+Для этого заголовок подменю, указанный перед <span class="example">POPUPEND</span>, начинается с символа '<span class="example">@</span>' и содержит имя свойства, значение которого будет отслеживаться для установки состояния радиокнопок.<br>
+Иначе этот заголовок подменю игнорируется и служит лишь для визуального сопоставления с предшествующим ему объявлением <span class="example">POPUPBEGIN</span>.<br>
+<div class="example">user.context.menu.<i>filepattern</i>=\<br>
+Имя&nbsp;команды1|IDM_COMMAND1|\<br>
+Заголовок&nbsp;подменю|POPUPBEGIN|\<br>
+&nbsp;Имя&nbsp;команды&nbsp;подменю1|9260|\<br>
+&nbsp;Имя&nbsp;команды&nbsp;подменю2|9261|\<br>
+&nbsp;Имя&nbsp;команды&nbsp;подменю3|9262|\<br>
+@example.submenu1.value|POPUPEND|\<br>
+Имя&nbsp;команды2|IDM_COMMAND2|...</div>
+В файле SciTEToolsMenu.properties добавить команды для подменю:
+<div class="example">
+command.260.*=dostring print('do command 260') props['example.submenu1.value']=0<br>
+command.mode.260.*=subsystem:lua,savebefore:no,clearbefore:no<br>
+command.261.*=dostring print('do command 261') props['example.submenu1.value']=1<br>
+command.mode.261.*=subsystem:lua,savebefore:no,clearbefore:no<br>
+command.262.*=dostring print('do command 262') props['example.submenu1.value']=2<br>
+command.mode.262.*=subsystem:lua,savebefore:no,clearbefore:no</div>
+Для сохранения состояния между сессиями имя отслеживаемого параметра (<span class="example">example.submenu1.value</span>) следует добавить в файл home\props_settings.ini.
 
 <h5 id="user.toolbar">
 [user.toolbar] <span class=desc>(Автор: Дмитрий Маслов, VladVRO, UR4LTZ, neo4max)</span></h5>

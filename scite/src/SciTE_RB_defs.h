@@ -201,7 +201,7 @@ SciTE Ru-Board additions defines
 #define RB_TM
 
 // [ToolsMax]
-#define RB_ToolsMax
+#define RB_TOOLS_MAX
 
 // [UserListItemID]
 #define RB_ULID
@@ -374,28 +374,51 @@ SciTE Ru-Board additions defines
 #define RB_FLLMODS
 
 // изменение отображения пунктов меню Вкладки
-#define RB_TMF
+// добавляет двоеточие после номера вкладки
+#define RB_BUFFERS_MENU
 
 // добавляет иконку для окна параметров
-#define RB_ICPW
+#define RB_ICON_PARAM_WINDOW
 
 // добавляет свойство ZoomFactorPercent
 #define RB_ZFP
 
 // добавляет событие OnFindProperty, происходящее при смене своqства find.what
-#define RB_OFP
+#define RB_ON_FIND_PROP
 
 // инициализаци индикаторов
 #define RB_InitIndicators
 
 // исправление лексера makefile
 // перенос инструкции не стилизуется как ошибка
-#define RB_LMF
+#define RB_LEXER_MAKEFILE
 
 // вызов OnStrip(-1, 0) при закрытии пользовательской панели
-#define RB_UserStripClose
+#define RB_USERSTRIP_CLOSE
 
 // добавляет метод ForwardN для стайлера
 #define RB_StylerForwardN
+
+// добавляет лексер языка разметки Unbound2
+#define RB_LEXER_UB
+
+#ifdef RB_FRIM
+// увеличивает количество доп. наборов ключевых слов с 8 до 20
+// НЕОБХОДИМО раскомментировать для корректной работы лексеров forth и nncrontab
+// по умолчанию - отключено для экономии памяти
+//#define RB_EXTRA_KEYWORDSSET
+#endif
+
+// добавляет отключение фолдинга для лексера Lua
+#define RB_LEXER_LUA_OPTFOLD
+
+// уведомление об отрисовке хотспота
+#define RB_HSC
+
+// добавляет лексер языка ABAP/4
+#define RB_LEXER_ABAP
+
+// добавляет лексер языка Euphoria
+#define RB_LEXER_EU
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 

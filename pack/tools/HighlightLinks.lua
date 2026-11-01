@@ -65,9 +65,9 @@ end
 
 AddEventHandler("OnDoubleClick", function(shift, ctrl, alt)
 	if ctrl and editor.Focus and select_highlighted_link() then
-			local url = editor:GetSelText()
-			shell.exec(url)
-			return true
+		local url = GetSelectedText()
+		shell.exec(url)
+		return true
 	end
 	return false
 end, false, true)

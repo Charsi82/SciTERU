@@ -14,6 +14,7 @@ enum IFaceType {
 	iface_length,
 	iface_position,
 	iface_line,
+	iface_pixels,
 	iface_pointer,
 	iface_colour,
 	iface_colouralpha,

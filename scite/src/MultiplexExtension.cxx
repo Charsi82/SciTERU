@@ -135,6 +135,13 @@ bool MultiplexExtension::OnSave(const char *filename) {
 	return false;
 }
 
+#ifdef RB_HSC
+void MultiplexExtension::OnHotSpot(Scintilla::Position pos1, Scintilla::Position pos2) {
+	for (Extension *pexp : extensions)
+		pexp->OnHotSpot(pos1, pos2);
+}
+#endif // RB_HSC
+
 bool MultiplexExtension::OnChar(char c) {
 	for (Extension *pexp : extensions) {
 		if (pexp->OnChar(c)) {
@@ -374,13 +381,13 @@ void MultiplexExtension::OnTabMove(int idx_from, int idx_to)
 }
 #endif //RB_ONTABMOVE
 
-#ifdef RB_OFP
+#ifdef RB_ON_FIND_PROP
 void MultiplexExtension::OnFindProperty(const char* msg)
 {
 	for (Extension* pexp : extensions)
 		pexp->OnFindProperty(msg);
 }
-#endif
+#endif // RB_ON_FIND_PROP
 
 bool MultiplexExtension::OnUserStrip(int control, int change) {
 	for (Extension *pexp : extensions)

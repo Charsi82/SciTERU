@@ -1,4 +1,4 @@
-﻿// SciTE - Scintilla based Text Editor
+// SciTE - Scintilla based Text Editor
 /** @file SciTEIO.cxx
  ** Manage input and output with the system.
  **/
@@ -398,9 +398,10 @@ void SciTEBase::OpenCurrentFile(const long long fileSize, bool suppressMessage, 
 
 #ifdef RB_UTF8AC
 			//!-start-[utf8.auto.check]
-			UniMode umCodingCookie = CodingCookieValue(std::string_view(data.data(), lenFile));
+			auto sv = std::string_view(data.data(), lenFile);
+			UniMode umCodingCookie = CodingCookieValue(sv);
 			if (umCodingCookie == UniMode::uni8Bit && check_utf8 == 2) {
-				if (Has_UTF8_Char(data.data(), lenFile)) {
+				if (Has_UTF8_Char(sv)) {
 					umCodingCookie = UniMode::cookie;
 				}
 			}
@@ -999,7 +1000,7 @@ void SciTEBase::CheckReload() {
 			CurrentBuffer()->isDirty = true;
 #ifndef RB_EDDC // disabled because call from SetBuffersMenu()
 			CheckMenus();
-#endif
+#endif // RB_EDDC
 			SetWindowName();
 			SetBuffersMenu();
 #ifdef RB_CFE
@@ -1491,8 +1492,8 @@ bool SciTEBase::SaveIfNotOpen(const FilePath &destFile, bool fixCase) {
 	return true;
 }
 
-void SciTEBase::AbandonAutomaticSave() {
-	CurrentBuffer()->AbandonAutomaticSave();
+void SciTEBase::AbandonAutomaticSave() const noexcept {
+	CurrentBufferConst()->AbandonAutomaticSave();
 }
 
 bool SciTEBase::IsStdinBlocked() noexcept {

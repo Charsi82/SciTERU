@@ -1,4 +1,4 @@
-﻿// SciTE - Scintilla based Text Editor
+// SciTE - Scintilla based Text Editor
 /** @file IFaceTable.cxx
  ** SciTE iface function and constant descriptors.
  **/
@@ -249,7 +249,7 @@ static IFaceConstant ifaceConstants[] = {
 
 #ifdef RB_NFS
 	{"IDM_NEXTFONTSET",451},
-#endif
+#endif // RB_NFS
 
 	{"IDM_NEXTMATCHPPC",262},
 	{"IDM_NEXTMSG",306},
@@ -311,11 +311,11 @@ static IFaceConstant ifaceConstants[] = {
 	{"IDM_TOGGLE_FOLDALL",236},
 	{"IDM_TOGGLE_FOLDRECURSIVE",237},
 
-#ifdef RB_ToolsMax
+#ifdef RB_TOOLS_MAX
 	{"IDM_TOOLS",9000},
 #else
 	{"IDM_TOOLS",1100},
-#endif // RB_ToolsMax
+#endif // RB_TOOLS_MAX
 
 	{"IDM_TOOLWIN",352},
 	{"IDM_UNDO",201},
@@ -371,7 +371,13 @@ static IFaceConstant ifaceConstants[] = {
 	{"INDIC_TEXTFORE",17},
 	{"INDIC_TT",2},
 	{"INVALID_POSITION",-1},
+
+#ifdef RB_EXTRA_KEYWORDSSET
+	{"KEYWORDSET_MAX",20},
+#else
 	{"KEYWORDSET_MAX",8},
+#endif // RB_EXTRA_KEYWORDSSET
+
 	{"MARKER_MAX",31},
 	{"SCALE_TECHNIQUE_DEFAULT",0},
 	{"SCALE_TECHNIQUE_PIXEL_ALIGNED",1},
@@ -397,6 +403,23 @@ static IFaceConstant ifaceConstants[] = {
 	{"SCE_A68K_REGISTER",9},
 	{"SCE_A68K_STRING1",5},
 	{"SCE_A68K_STRING2",13},
+
+#ifdef RB_LEXER_ABAP
+	{"SCE_ABAP_COMMENT",1},
+	{"SCE_ABAP_COMMENTLINE",2},
+	{"SCE_ABAP_DEFAULT",0},
+	{"SCE_ABAP_IDENTIFIER",6},
+	{"SCE_ABAP_NUMBER",3},
+	{"SCE_ABAP_OPERATOR",5},
+	{"SCE_ABAP_STRING",4},
+	{"SCE_ABAP_TYPE",8},
+	{"SCE_ABAP_USER1",9},
+	{"SCE_ABAP_USER2",10},
+	{"SCE_ABAP_USER3",11},
+	{"SCE_ABAP_USER4",12},
+	{"SCE_ABAP_WORD",7},
+#endif // RB_LEXER_ABAP
+
 	{"SCE_ABAQUS_ARGUMENT",11},
 	{"SCE_ABAQUS_COMMAND",8},
 	{"SCE_ABAQUS_COMMENT",1},
@@ -1190,6 +1213,28 @@ static IFaceConstant ifaceConstants[] = {
 	{"SCE_ESCSEQ_YELLOW_RED",22},
 	{"SCE_ESCSEQ_YELLOW_WHITE",85},
 	{"SCE_ESCSEQ_YELLOW_YELLOW",49},
+
+#ifdef RB_LEXER_EU
+	{"SCE_EUPHORIA_CHARACTER",5},
+	{"SCE_EUPHORIA_COMMENT",18},
+	{"SCE_EUPHORIA_COMMENTLINE",1},
+	{"SCE_EUPHORIA_DEFAULT",0},
+	{"SCE_EUPHORIA_HEXNUMBER",3},
+	{"SCE_EUPHORIA_IDENTIFIER",7},
+	{"SCE_EUPHORIA_NUMBER",2},
+	{"SCE_EUPHORIA_OPERATOR",8},
+	{"SCE_EUPHORIA_STRING",4},
+	{"SCE_EUPHORIA_STRINGEOL",6},
+	{"SCE_EUPHORIA_WORD",10},
+	{"SCE_EUPHORIA_WORD2",11},
+	{"SCE_EUPHORIA_WORD3",12},
+	{"SCE_EUPHORIA_WORD4",13},
+	{"SCE_EUPHORIA_WORD5",14},
+	{"SCE_EUPHORIA_WORD6",15},
+	{"SCE_EUPHORIA_WORD7",16},
+	{"SCE_EUPHORIA_WORD8",17},
+#endif // RB_LEXER_EU
+
 	{"SCE_FORTH_COMMENT",1},
 	{"SCE_FORTH_COMMENT_ML",2},
 	{"SCE_FORTH_CONTROL",4},
@@ -1647,6 +1692,9 @@ static IFaceConstant ifaceConstants[] = {
 	{"SCE_MARKDOWN_DEFAULT",0},
 	{"SCE_MARKDOWN_EM1",4},
 	{"SCE_MARKDOWN_EM2",5},
+	{"SCE_MARKDOWN_FRONT",23},
+	{"SCE_MARKDOWN_FRONT_KEY",24},
+	{"SCE_MARKDOWN_FRONT_MARK",22},
 	{"SCE_MARKDOWN_HEADER1",6},
 	{"SCE_MARKDOWN_HEADER2",7},
 	{"SCE_MARKDOWN_HEADER3",8},
@@ -1809,12 +1857,12 @@ static IFaceConstant ifaceConstants[] = {
 	{"SCE_NNCRONTAB_TASK",2},
 
 #ifdef RB_FRIM
-	{ "SCE_NNCRONTAB_WORD1",11 },
-	{ "SCE_NNCRONTAB_WORD2",12 },
-	{ "SCE_NNCRONTAB_WORD3",13 },
-	{ "SCE_NNCRONTAB_WORD4",14 },
-	{ "SCE_NNCRONTAB_WORD5",15 },
-	{ "SCE_NNCRONTAB_WORD6",16 },
+	{"SCE_NNCRONTAB_WORD1",11},
+	{"SCE_NNCRONTAB_WORD2",12},
+	{"SCE_NNCRONTAB_WORD3",13},
+	{"SCE_NNCRONTAB_WORD4",14},
+	{"SCE_NNCRONTAB_WORD5",15},
+	{"SCE_NNCRONTAB_WORD6",16},
 #endif // RB_FRIM
 
 	{"SCE_NSIS_COMMENT",1},
@@ -2498,6 +2546,22 @@ static IFaceConstant ifaceConstants[] = {
 	{"SCE_TXT2TAGS_STRONG1",2},
 	{"SCE_TXT2TAGS_STRONG2",3},
 	{"SCE_TXT2TAGS_ULIST_ITEM",13},
+
+#ifdef RB_LEXER_UB
+	{"SCE_UB_COMMENTLINE",1},
+	{"SCE_UB_DEFAULT",0},
+	{"SCE_UB_ELEMETNAME",6},
+	{"SCE_UB_HEXNUMBER",21},
+	{"SCE_UB_IDENTIFIER",5},
+	{"SCE_UB_KW_PRIMARY",8},
+	{"SCE_UB_KW_SECONDARY",9},
+	{"SCE_UB_KW_TERTIARY",10},
+	{"SCE_UB_NUMBER",2},
+	{"SCE_UB_OPERATOR",4},
+	{"SCE_UB_STRING",3},
+	{"SCE_UB_TYPE",7},
+#endif // RB_LEXER_UB
+
 	{"SCE_VHDL_ATTRIBUTE",10},
 	{"SCE_VHDL_BLOCK_COMMENT",15},
 	{"SCE_VHDL_COMMENT",1},
@@ -3113,6 +3177,11 @@ static IFaceConstant ifaceConstants[] = {
 	{"SCK_UP",301},
 	{"SCK_WIN",313},
 	{"SCLEX_A68K",100},
+
+#ifdef RB_LEXER_ABAP
+	{"SCLEX_ABAP",144},
+#endif // RB_LEXER_ABAP
+
 	{"SCLEX_ABAQUS",84},
 	{"SCLEX_ADA",20},
 	{"SCLEX_APDL",61},
@@ -3158,6 +3227,11 @@ static IFaceConstant ifaceConstants[] = {
 	{"SCLEX_ERRORLIST",10},
 	{"SCLEX_ESCRIPT",41},
 	{"SCLEX_ESCSEQ",142},
+
+#ifdef RB_LEXER_EU
+	{"SCLEX_EUPHORIA",145},
+#endif // RB_LEXER_EU
+
 	{"SCLEX_F77",37},
 	{"SCLEX_FLAGSHIP",73},
 	{"SCLEX_FORTH",52},
@@ -3244,6 +3318,11 @@ static IFaceConstant ifaceConstants[] = {
 	{"SCLEX_TOML",136},
 	{"SCLEX_TROFF",137},
 	{"SCLEX_TXT2TAGS",99},
+
+#ifdef RB_LEXER_UB
+	{"SCLEX_UNBOUND",143},
+#endif // RB_LEXER_UB
+
 	{"SCLEX_VB",8},
 	{"SCLEX_VBSCRIPT",28},
 	{"SCLEX_VERILOG",56},
@@ -3642,8 +3721,8 @@ static IFaceFunction ifaceFunctions[] = {
 	{"CharLeft", 2304, iface_void, {iface_void, iface_void}},
 	{"CharLeftExtend", 2305, iface_void, {iface_void, iface_void}},
 	{"CharLeftRectExtend", 2428, iface_void, {iface_void, iface_void}},
-	{"CharPositionFromPoint", 2561, iface_position, {iface_int, iface_int}},
-	{"CharPositionFromPointClose", 2562, iface_position, {iface_int, iface_int}},
+	{"CharPositionFromPoint", 2561, iface_position, {iface_pixels, iface_pixels}},
+	{"CharPositionFromPointClose", 2562, iface_position, {iface_pixels, iface_pixels}},
 	{"CharRight", 2306, iface_void, {iface_void, iface_void}},
 	{"CharRightExtend", 2307, iface_void, {iface_void, iface_void}},
 	{"CharRightRectExtend", 2429, iface_void, {iface_void, iface_void}},
@@ -3779,7 +3858,7 @@ static IFaceFunction ifaceFunctions[] = {
 	{"LineUpExtend", 2303, iface_void, {iface_void, iface_void}},
 	{"LineUpRectExtend", 2427, iface_void, {iface_void, iface_void}},
 	{"LinesJoin", 2288, iface_void, {iface_void, iface_void}},
-	{"LinesSplit", 2289, iface_void, {iface_int, iface_void}},
+	{"LinesSplit", 2289, iface_void, {iface_pixels, iface_void}},
 	{"LowerCase", 2340, iface_void, {iface_void, iface_void}},
 	{"MarginTextClearAll", 2536, iface_void, {iface_void, iface_void}},
 	{"MarkerAdd", 2043, iface_int, {iface_line, iface_int}},
@@ -3819,13 +3898,13 @@ static IFaceFunction ifaceFunctions[] = {
 	{"ParaUp", 2415, iface_void, {iface_void, iface_void}},
 	{"ParaUpExtend", 2416, iface_void, {iface_void, iface_void}},
 	{"Paste", 2179, iface_void, {iface_void, iface_void}},
-	{"PointXFromPosition", 2164, iface_int, {iface_void, iface_position}},
-	{"PointYFromPosition", 2165, iface_int, {iface_void, iface_position}},
+	{"PointXFromPosition", 2164, iface_pixels, {iface_void, iface_position}},
+	{"PointYFromPosition", 2165, iface_pixels, {iface_void, iface_position}},
 	{"PositionAfter", 2418, iface_position, {iface_position, iface_void}},
 	{"PositionBefore", 2417, iface_position, {iface_position, iface_void}},
 	{"PositionFromLine", 2167, iface_position, {iface_line, iface_void}},
-	{"PositionFromPoint", 2022, iface_position, {iface_int, iface_int}},
-	{"PositionFromPointClose", 2023, iface_position, {iface_int, iface_int}},
+	{"PositionFromPoint", 2022, iface_position, {iface_pixels, iface_pixels}},
+	{"PositionFromPointClose", 2023, iface_position, {iface_pixels, iface_pixels}},
 	{"PositionRelative", 2670, iface_position, {iface_position, iface_position}},
 	{"PositionRelativeCodeUnits", 2716, iface_position, {iface_position, iface_position}},
 	{"PrivateLexerCall", 4013, iface_pointer, {iface_int, iface_pointer}},
@@ -3856,7 +3935,7 @@ static IFaceFunction ifaceFunctions[] = {
 	{"SearchPrev", 2368, iface_position, {iface_int, iface_string}},
 	{"SelectAll", 2013, iface_void, {iface_void, iface_void}},
 	{"SelectionDuplicate", 2469, iface_void, {iface_void, iface_void}},
-	{"SelectionFromPoint", 2474, iface_int, {iface_int, iface_int}},
+	{"SelectionFromPoint", 2474, iface_int, {iface_pixels, iface_pixels}},
 	{"SetCharsDefault", 2444, iface_void, {iface_void, iface_void}},
 	{"SetDefaultFoldDisplayText", 2722, iface_void, {iface_void, iface_string}},
 	{"SetElementColour", 2753, iface_void, {iface_int, iface_colouralpha}},
@@ -3878,7 +3957,7 @@ static IFaceFunction ifaceFunctions[] = {
 	{"SetVisiblePolicy", 2394, iface_void, {iface_int, iface_int}},
 	{"SetWhitespaceBack", 2085, iface_void, {iface_bool, iface_colour}},
 	{"SetWhitespaceFore", 2084, iface_void, {iface_bool, iface_colour}},
-	{"SetXCaretPolicy", 2402, iface_void, {iface_int, iface_int}},
+	{"SetXCaretPolicy", 2402, iface_void, {iface_int, iface_pixels}},
 	{"SetYCaretPolicy", 2403, iface_void, {iface_int, iface_int}},
 	{"ShowLines", 2226, iface_void, {iface_line, iface_line}},
 	{"StartRecord", 3001, iface_void, {iface_void, iface_void}},
@@ -3897,8 +3976,8 @@ static IFaceFunction ifaceFunctions[] = {
 	{"TargetAsUTF8", 2447, iface_position, {iface_void, iface_stringresult}},
 	{"TargetFromSelection", 2287, iface_void, {iface_void, iface_void}},
 	{"TargetWholeDocument", 2690, iface_void, {iface_void, iface_void}},
-	{"TextHeight", 2279, iface_int, {iface_line, iface_void}},
-	{"TextWidth", 2276, iface_int, {iface_int, iface_string}},
+	{"TextHeight", 2279, iface_pixels, {iface_line, iface_void}},
+	{"TextWidth", 2276, iface_pixels, {iface_int, iface_string}},
 	{"ToggleCaretSticky", 2459, iface_void, {iface_void, iface_void}},
 	{"ToggleFold", 2231, iface_void, {iface_line, iface_void}},
 	{"ToggleFoldShowText", 2700, iface_void, {iface_line, iface_string}},
@@ -3979,11 +4058,11 @@ static IFaceProperty ifaceProperties[] = {
 	{"CallTipForeHlt", 0, 2207, iface_colour, iface_void},
 	{"CallTipPosStart", 2203, 2214, iface_position, iface_void},
 	{"CallTipPosition", 0, 2213, iface_bool, iface_void},
-	{"CallTipUseStyle", 0, 2212, iface_int, iface_void},
+	{"CallTipUseStyle", 0, 2212, iface_pixels, iface_void},
 	{"CaretFore", 2138, 2069, iface_colour, iface_void},
 	{"CaretLineBack", 2097, 2098, iface_colour, iface_void},
 	{"CaretLineBackAlpha", 2471, 2470, iface_int, iface_void},
-	{"CaretLineFrame", 2704, 2705, iface_int, iface_void},
+	{"CaretLineFrame", 2704, 2705, iface_pixels, iface_void},
 	{"CaretLineHighlightSubLine", 2773, 2774, iface_bool, iface_void},
 	{"CaretLineLayer", 2764, 2765, iface_int, iface_void},
 	{"CaretLineVisible", 2095, 2096, iface_bool, iface_void},
@@ -3991,7 +4070,7 @@ static IFaceProperty ifaceProperties[] = {
 	{"CaretPeriod", 2075, 2076, iface_int, iface_void},
 	{"CaretSticky", 2457, 2458, iface_int, iface_void},
 	{"CaretStyle", 2513, 2512, iface_int, iface_void},
-	{"CaretWidth", 2189, 2188, iface_int, iface_void},
+	{"CaretWidth", 2189, 2188, iface_pixels, iface_void},
 	{"ChangeHistory", 2781, 2780, iface_int, iface_void},
 	{"CharAt", 2007, 0, iface_int, iface_position},
 	{"CharacterCategoryOptimization", 2721, 2720, iface_int, iface_void},
@@ -4020,8 +4099,8 @@ static IFaceProperty ifaceProperties[] = {
 	{"EdgeMode", 2362, 2363, iface_int, iface_void},
 	{"EndAtLastLine", 2278, 2277, iface_bool, iface_void},
 	{"EndStyled", 2028, 0, iface_position, iface_void},
-	{"ExtraAscent", 2526, 2525, iface_int, iface_void},
-	{"ExtraDescent", 2528, 2527, iface_int, iface_void},
+	{"ExtraAscent", 2526, 2525, iface_pixels, iface_void},
+	{"ExtraDescent", 2528, 2527, iface_pixels, iface_void},
 	{"FirstVisibleLine", 2152, 2613, iface_line, iface_void},
 	{"Focus", 2381, 2380, iface_bool, iface_void},
 	{"FoldDisplayTextStyle", 2707, 2701, iface_int, iface_void},
@@ -4049,7 +4128,7 @@ static IFaceProperty ifaceProperties[] = {
 	{"IndicHoverFore", 2683, 2682, iface_colour, iface_int},
 	{"IndicHoverStyle", 2681, 2680, iface_int, iface_int},
 	{"IndicOutlineAlpha", 2559, 2558, iface_int, iface_int},
-	{"IndicStrokeWidth", 2752, 2751, iface_int, iface_int},
+	{"IndicStrokeWidth", 2752, 2751, iface_pixels, iface_int},
 	{"IndicStyle", 2081, 2080, iface_int, iface_int},
 	{"IndicUnder", 2511, 2510, iface_bool, iface_int},
 	{"IndicatorCurrent", 2501, 2500, iface_int, iface_void},
@@ -4074,17 +4153,17 @@ static IFaceProperty ifaceProperties[] = {
 	{"MainSelection", 2575, 2574, iface_int, iface_void},
 	{"MarginBackN", 2251, 2250, iface_colour, iface_int},
 	{"MarginCursorN", 2249, 2248, iface_int, iface_int},
-	{"MarginLeft", 2156, 2155, iface_int, iface_void},
+	{"MarginLeft", 2156, 2155, iface_pixels, iface_void},
 	{"MarginMaskN", 2245, 2244, iface_int, iface_int},
 	{"MarginOptions", 2557, 2539, iface_int, iface_void},
-	{"MarginRight", 2158, 2157, iface_int, iface_void},
+	{"MarginRight", 2158, 2157, iface_pixels, iface_void},
 	{"MarginSensitiveN", 2247, 2246, iface_bool, iface_int},
 	{"MarginStyle", 2533, 2532, iface_int, iface_line},
 	{"MarginStyleOffset", 2538, 2537, iface_int, iface_void},
 	{"MarginStyles", 2535, 2534, iface_stringresult, iface_line},
 	{"MarginText", 2531, 2530, iface_stringresult, iface_line},
 	{"MarginTypeN", 2241, 2240, iface_int, iface_int},
-	{"MarginWidthN", 2243, 2242, iface_int, iface_int},
+	{"MarginWidthN", 2243, 2242, iface_pixels, iface_int},
 	{"Margins", 2253, 2252, iface_int, iface_void},
 	{"MarkerAlpha", 0, 2476, iface_int, iface_int},
 	{"MarkerBack", 0, 2042, iface_colour, iface_int},
@@ -4094,7 +4173,7 @@ static IFaceProperty ifaceProperties[] = {
 	{"MarkerFore", 0, 2041, iface_colour, iface_int},
 	{"MarkerForeTranslucent", 0, 2294, iface_colouralpha, iface_int},
 	{"MarkerLayer", 2734, 2735, iface_int, iface_int},
-	{"MarkerStrokeWidth", 0, 2297, iface_int, iface_int},
+	{"MarkerStrokeWidth", 0, 2297, iface_pixels, iface_int},
 	{"MaxLineState", 2094, 0, iface_int, iface_void},
 	{"ModEventMask", 2378, 2359, iface_int, iface_void},
 	{"Modify", 2159, 0, iface_bool, iface_void},
@@ -4131,7 +4210,7 @@ static IFaceProperty ifaceProperties[] = {
 	{"RepresentationAppearance", 2767, 2766, iface_int, iface_string},
 	{"RepresentationColour", 2769, 2768, iface_colouralpha, iface_string},
 	{"ScaleTechnique", 2821, 2820, iface_int, iface_void},
-	{"ScrollWidth", 2275, 2274, iface_int, iface_void},
+	{"ScrollWidth", 2275, 2274, iface_pixels, iface_void},
 	{"ScrollWidthTracking", 2517, 2516, iface_bool, iface_void},
 	{"SearchFlags", 2199, 2198, iface_int, iface_void},
 	{"SelAlpha", 2477, 2478, iface_int, iface_void},
@@ -4180,7 +4259,7 @@ static IFaceProperty ifaceProperties[] = {
 	{"SubStylesStart", 4021, 0, iface_int, iface_int},
 	{"TabDrawMode", 2698, 2699, iface_int, iface_void},
 	{"TabIndents", 2261, 2260, iface_bool, iface_void},
-	{"TabMinimumWidth", 2725, 2724, iface_int, iface_void},
+	{"TabMinimumWidth", 2725, 2724, iface_pixels, iface_void},
 	{"TabWidth", 2121, 2036, iface_int, iface_void},
 	{"Tag", 2616, 0, iface_stringresult, iface_int},
 	{"TargetEnd", 2193, 2192, iface_position, iface_void},
@@ -4207,34 +4286,25 @@ static IFaceProperty ifaceProperties[] = {
 	{"ViewWS", 2020, 2021, iface_int, iface_void},
 	{"VirtualSpaceOptions", 2597, 2596, iface_int, iface_void},
 	{"WhitespaceChars", 2647, 2443, iface_stringresult, iface_void},
-	{"WhitespaceSize", 2087, 2086, iface_int, iface_void},
+	{"WhitespaceSize", 2087, 2086, iface_pixels, iface_void},
 	{"WordChars", 2646, 2077, iface_stringresult, iface_void},
 	{"WrapIndentMode", 2473, 2472, iface_int, iface_void},
 	{"WrapMode", 2269, 2268, iface_int, iface_void},
-	{"WrapStartIndent", 2465, 2464, iface_int, iface_void},
+	{"WrapStartIndent", 2465, 2464, iface_pixels, iface_void},
 	{"WrapVisualFlags", 2461, 2460, iface_int, iface_void},
 	{"WrapVisualFlagsLocation", 2463, 2462, iface_int, iface_void},
-	{"XOffset", 2398, 2397, iface_int, iface_void},
+	{"XOffset", 2398, 2397, iface_pixels, iface_void},
 	{"Zoom", 2374, 2373, iface_int, iface_void}
 };
 
+#ifndef RB_BUILD
 enum {
 	ifaceFunctionCount = 333,
-	ifaceConstantCount = 3454,
+	ifaceConstantCount = 3450,
 	ifacePropertyCount = 281
 };
 
 //--Autogenerated
-#ifdef RB_BUILD
-const IFaceFunction *const IFaceTable::functions = ifaceFunctions;
-constexpr int IFaceTable::functionCount = _countof(ifaceFunctions);
-
-const IFaceConstant *const IFaceTable::constants = ifaceConstants;
-constexpr int IFaceTable::constantCount = _countof(ifaceConstants);
-
-const IFaceProperty *const IFaceTable::properties = ifaceProperties;
-constexpr int IFaceTable::propertyCount = _countof(ifaceProperties);
-#else
 const IFaceFunction *const IFaceTable::functions = ifaceFunctions;
 const int IFaceTable::functionCount = ifaceFunctionCount;
 
@@ -4243,4 +4313,21 @@ const int IFaceTable::constantCount = ifaceConstantCount;
 
 const IFaceProperty *const IFaceTable::properties = ifaceProperties;
 const int IFaceTable::propertyCount = ifacePropertyCount;
-#endif
+
+#else // RB_BUILD
+
+const IFaceFunction *const IFaceTable::functions = ifaceFunctions;
+constexpr int IFaceTable::functionCount = _countof(ifaceFunctions);
+
+const IFaceConstant *const IFaceTable::constants = ifaceConstants;
+constexpr int IFaceTable::constantCount = _countof(ifaceConstants);
+
+const IFaceProperty *const IFaceTable::properties = ifaceProperties;
+constexpr int IFaceTable::propertyCount = _countof(ifaceProperties);
+
+enum {
+	ifaceFunctionCount = IFaceTable::functionCount,
+	ifaceConstantCount = IFaceTable::constantCount,
+	ifacePropertyCount = IFaceTable::propertyCount
+};
+#endif // RB_BUILD

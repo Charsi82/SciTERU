@@ -88,7 +88,7 @@ end
 function PasteTags()
 	if t.begin then
 		if t.finish then
-			local sel_text = editor:GetSelText()
+			local sel_text = GetSelectedText()
 			editor:ReplaceSel(t.begin..sel_text..t.finish)
 			if sel_text == '' then
 				editor:GotoPos(editor.CurrentPos - #t.finish)

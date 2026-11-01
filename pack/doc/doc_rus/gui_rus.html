@@ -1698,13 +1698,25 @@ end
 		function list_test_menu2()<br />
 		-- item2 handler<br />
 		end<br />
-		listbox:context_menu{"item1|list_test_menu1", "item2|list_test_menu2",<br />
+		local lb_menu = listbox:context_menu{"item1|list_test_menu1", "item2|list_test_menu2",<br />
 		'', -- separator<br />
-		'POPUPBEGIN|SubmenuCaption', -- submenu start<br />
+		'SubmenuCaption|POPUPBEGIN', -- submenu start<br />
 		'SubmenuItem1|print("hello from submenu 1")',<br />
 		'SubmenuItem2|print("hello from submenu 2")',<br />
 		'POPUPEND', -- submenu stop<br />
-		"hideSideBar|".. (IDM_TOOLS + tonumber(props['CN_SIDEBAR'])), "item3|print('call item3 handler')"}</div>
+		'', -- separator<br />
+		'RadioSubmenu|POPUPBEGIN', -- submenu start<br />
+		'RadioItem1|check_menu_radio(0) print("hello from radio 1")',<br />
+		'RadioItem2|check_menu_radio(1) print("hello from radio 2")',<br />
+		'@prop_key|POPUPEND', -- submenu stop: '@' - превратить пункты подменю в радиокнопки, 'prop_key' - свойство, в котором сохранияется номер активной радоикнопки.<br />
+		"hideSideBar|".. (IDM_TOOLS + tonumber(props['CN_SIDEBAR'])), "item3|print('call item3 handler')"}<br />
+		<br />
+		local sm = lb_menu:get_submenu(7) -- получаем подменю по позиции<br />
+		function check_menu_radio(pos) -- вызываем из колбека нажатия<br />
+		&nbsp;&nbsp;prop_key['prop_key'] = pos<br />
+		&nbsp;&nbsp;sm:set_radio(pos) -- включаем актуальную радиокнопку<br />
+		end<br />
+		check_menu_radio(0) -- включаем начальную радиокнопку</div>
 		</p>
 </td></tr>
 	
@@ -1717,19 +1729,19 @@ end
 		&nbsp;&nbsp;Создаёт главное меню окна. Инициализируется и работает аналогично контекстному меню.<br />
 		<div class="example">
 		wnd:main_menu{<br />
-    "POPUPBEGIN|File",<br />
+    "File|POPUPBEGIN",<br />
     "New|print('Новый')",<br />
     "Open|print('Открыть')",<br />
 	'',<br />
     "Exit|wnd_quit()",<br />
     "POPUPEND",<br />
-    "POPUPBEGIN|Edit",<br />
+    "Edit|POPUPBEGIN",<br />
     "Cut|print('Edit: Cut')",<br />
     "Copy|print('Edit: Copy')",<br />
     "Paste|print('Edit: Paste')",<br />
     "POPUPEND",<br />
     "Поиск|print('Find')",<br />
-    "POPUPBEGIN|?",<br />
+    "?|POPUPBEGIN",<br />
     "О программе|print('About')",<br />
     "POPUPEND",<br />
 		}</div>
@@ -1836,6 +1848,16 @@ end
 	</p>
 </td></tr>
 
+<tr><td>
+	<p class="head">
+		<dfn id="menu:set_radio">menu:set_radio( pos, [optFrom = 0], [optTo = menu:count()])</dfn>
+	</p>
+	<p>
+		<b>Описание:</b><br />
+		&nbsp;&nbsp;Устанавливает активную радиокнопку в указанной позиции. Нумерация идёт с нуля.<br />
+	</p>
+</td></tr>
+
 </table>
 
 <h3>Всплывающая подсказка</h3>
@@ -1844,7 +1866,7 @@ end
 
 <tr><td>
 	<p class="head">
-		<dfn id="wnd:add_tooltip">wnd:add_tooltip(ctrlID, bOptBaloonStyle = false)</dfn>
+		<dfn id="wnd:add_tooltip">wnd:add_tooltip(ctrlID, [bOptBaloonStyle = false])</dfn>
 	</p>
 	<p>
 		<b>Описание:</b><br />

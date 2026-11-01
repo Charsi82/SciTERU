@@ -54,6 +54,10 @@ local function Pattern(text)
 end
 
 ---------------------------------------------
+local function print_fail(msg)
+	print(msg:from_utf8(output.CodePage))
+end
+---------------------------------------------
 local function FirstLetterFromBlock()
 -- Возвращает позицию первого не пробельного символа в блоке
 	local text_line = sel_text
@@ -107,7 +111,7 @@ local function LineComment()
 -- Комментирование одной невыделенной строки
 	if iDEBUG then print ("Line Comment") end
 	if comment_block == "" then
-		print("! Отсутствует параметр ".."comment.block."..lexer)
+		print_fail("! Отсутствует параметр ".."comment.block."..lexer)
 	else
 		comment_block = comment_block..string.rep(" ", comment_block_use_space)
 		local cur_pos = editor.CurrentPos
@@ -126,7 +130,7 @@ local function BlockComment()
 -- Комментирование нескольких выделенных строк
 	if iDEBUG then print ("Block Comment") end
 	if comment_block == "" then
-		print("! Отсутствует параметр ".."comment.block."..lexer)
+		print_fail("! Отсутствует параметр ".."comment.block."..lexer)
 	else
 		comment_block = comment_block..string.rep(" ", comment_block_use_space)
 		local text_comment = ""
@@ -154,7 +158,7 @@ local function LineUnComment()
 -- Снятие комментария с одной невыделенной строки
 	if iDEBUG then print ("Line UnComment") end
 	if comment_block == "" then
-		print("! Отсутствует параметр ".."comment.block."..lexer)
+		print_fail("! Отсутствует параметр ".."comment.block."..lexer)
 	else
 		local cur_pos = editor.CurrentPos
 		local text_line = editor:GetCurLine()
@@ -162,7 +166,7 @@ local function LineUnComment()
 		if not comment_pos then
 			comment_block = comment_block:lower() -- BAT: REM -> rem
 			comment_pos = string.find(text_line,Pattern(comment_block).."~? ?", 1)
-			if not comment_pos then print("! xComment: LineUnComment() failed with '"..comment_block.."'") end
+			if not comment_pos then print_fail("! xComment: LineUnComment() failed with '"..comment_block.."'") end
 		end
 		local line_uncomment = string.gsub(text_line,Pattern(comment_block).."~? ?","",1)
 		local line_pos_start = editor:PositionFromLine(line_sel_start)
@@ -185,7 +189,7 @@ local function BlockUnComment()
 -- Снятие комментария с нескольких выделенных строк
 	if iDEBUG then print ("Block UnComment") end
 	if comment_block == "" then
-		print("! Отсутствует параметр ".."comment.block."..lexer)
+		print_fail("! Отсутствует параметр ".."comment.block."..lexer)
 	else
 		local text_uncomment = ""
 		for i = line_sel_start, line_sel_end-1 do
@@ -193,7 +197,7 @@ local function BlockUnComment()
 			local line_uncomment, cnt = string.gsub(text_line,Pattern(comment_block).."~? ?","",1)
 			if cnt == 0 then
 				line_uncomment, cnt = string.gsub(text_line,Pattern(comment_block:lower()).."~? ?","",1)
-				if cnt == 0 then print("! xComment: BlockUnComment() failed with '"..comment_block.."'") end
+				if cnt == 0 then print_fail("! xComment: BlockUnComment() failed with '"..comment_block.."'") end
 			end
 			text_uncomment = text_uncomment..line_uncomment
 			if line_uncomment ~= text_line then
@@ -219,7 +223,7 @@ local function StreamComment()
 -- Комментирование выделенного потока текста
 	if iDEBUG then print ("Stream Comment") end
 	if comment_stream_start == "" or comment_stream_end == "" then
-		print("! Отсутствуют параметры ".."comment.stream.start."..lexer.." и ".."comment.stream.end."..lexer)
+		print_fail("! Отсутствуют параметры ".."comment.stream.start."..lexer.." и ".."comment.stream.end."..lexer)
 	else
 		if lexer == 'lua' then
 			-- extend comment_stream if sel_text content long string
@@ -247,7 +251,7 @@ local function StreamUnComment()
 -- Снятие комментария с выделенного потока текста
 	if iDEBUG then print ("Stream UnComment") end
 	if PatternStream == "" then
-		print("! Отсутствуют параметры ".."comment.stream.start."..lexer.." и ".."comment.stream.end."..lexer)
+		print_fail("! Отсутствуют параметры ".."comment.stream.start."..lexer.." и ".."comment.stream.end."..lexer)
 	else
 		if lexer == 'lua' then luafix_StreamUnComment() end
 		local text_uncomment = string.gsub(sel_text,PatternStream,"%1",1)
@@ -263,7 +267,7 @@ end
 local function xComment()
 -- Обработка нажатия на Ctrl+Q
 	lexer = props['Language']
-	sel_text = editor:GetSelText()
+	sel_text = GetSelectedText()
 	sel_start = editor.SelectionStart
 	sel_end = editor.SelectionEnd
 	line_sel_start = editor:LineFromPosition(sel_start)

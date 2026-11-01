@@ -1,4 +1,4 @@
-// gui_ext.cpp
+ï»¿// gui_ext.cpp
 // This is a simple set of predefined GUI windows for SciTE,
 // built using the YAWL library.
 // Steve Donovan, 2007.
@@ -50,13 +50,15 @@ void lua_openclass_CMenu(lua_State* L);
 void lua_openclass_TDC(lua_State* L);
 void lua_openclass_TBitMap(lua_State* L);
 
+void lua_openconstants(lua_State* L);
+
 #define output(x) lua_pushstring(L, (x)); OutputMessage(L);
 #define lua_pushwstring(L, str) lua_pushstring((L), UTF8FromString(str).c_str())
 
 // vector of wide strings
 using vecws = std::vector<std::wstring>;
 
-constexpr const char* LIB_VERSION = "0.2.9";
+constexpr const char* LIB_VERSION = "0.2.9.2";
 constexpr const char* DEFAULT_ICONLIB = "toolbar\\cool.dll";
 constexpr const char* WINDOW_CLASS = "WINDOW*";
 
@@ -219,8 +221,8 @@ namespace
 		lua_rawsetp(L, LUA_REGISTRYINDEX, gui_st_name);
 	}
 	//#pragma optimize( "", off )
-	// ñíèìàåò ñ âåðøèíû ñòåêà çíà÷åíèå è ñîõðàíÿåò â õðàíèëèùå
-	// @result èíäåêñ â õðàíèëèùå
+	// ÑÐ½Ð¸Ð¼Ð°ÐµÑ‚ Ñ Ð²ÐµÑ€ÑˆÐ¸Ð½Ñ‹ ÑÑ‚ÐµÐºÐ° Ð·Ð½Ð°Ñ‡ÐµÐ½Ð¸Ðµ Ð¸ ÑÐ¾Ñ…Ñ€Ð°Ð½ÑÐµÑ‚ Ð² Ñ…Ñ€Ð°Ð½Ð¸Ð»Ð¸Ñ‰Ðµ
+	// @result Ð¸Ð½Ð´ÐµÐºÑ Ð² Ñ…Ñ€Ð°Ð½Ð¸Ð»Ð¸Ñ‰Ðµ
 	int lua_reg_store(lua_State* L)
 	{
 		lua_rawgetp(L, LUA_REGISTRYINDEX, gui_st_name);/* ... data tbl */
@@ -230,8 +232,8 @@ namespace
 		return ret;
 	}
 
-	// êëàäåò íà ñòåê äàííûå ïî óêàçàííîìó èíäåêñó
-	// @param èíäåêñ äàííûõ â õðàíèëèùå
+	// ÐºÐ»Ð°Ð´ÐµÑ‚ Ð½Ð° ÑÑ‚ÐµÐº Ð´Ð°Ð½Ð½Ñ‹Ðµ Ð¿Ð¾ ÑƒÐºÐ°Ð·Ð°Ð½Ð½Ð¾Ð¼Ñƒ Ð¸Ð½Ð´ÐµÐºÑÑƒ
+	// @param Ð¸Ð½Ð´ÐµÐºÑ Ð´Ð°Ð½Ð½Ñ‹Ñ… Ð² Ñ…Ñ€Ð°Ð½Ð¸Ð»Ð¸Ñ‰Ðµ
 	void lua_reg_restore(lua_State* L, int idx)
 	{
 		lua_rawgetp(L, LUA_REGISTRYINDEX, gui_st_name);
@@ -239,9 +241,9 @@ namespace
 		lua_remove(L, -2);
 	}
 
-	// óäàëÿåò äàííûå èç õðàíèëèùà,
-	// ïðîâåðÿåò àðãóìåíò èíäåêñà íà âàëèäíîñòü
-	// @param idx íåíóëåâîé èíäåêñ äàííûõ â õðàíèëèùå
+	// ÑƒÐ´Ð°Ð»ÑÐµÑ‚ Ð´Ð°Ð½Ð½Ñ‹Ðµ Ð¸Ð· Ñ…Ñ€Ð°Ð½Ð¸Ð»Ð¸Ñ‰Ð°,
+	// Ð¿Ñ€Ð¾Ð²ÐµÑ€ÑÐµÑ‚ Ð°Ñ€Ð³ÑƒÐ¼ÐµÐ½Ñ‚ Ð¸Ð½Ð´ÐµÐºÑÐ° Ð½Ð° Ð²Ð°Ð»Ð¸Ð´Ð½Ð¾ÑÑ‚ÑŒ
+	// @param idx Ð½ÐµÐ½ÑƒÐ»ÐµÐ²Ð¾Ð¹ Ð¸Ð½Ð´ÐµÐºÑ Ð´Ð°Ð½Ð½Ñ‹Ñ… Ð² Ñ…Ñ€Ð°Ð½Ð¸Ð»Ð¸Ñ‰Ðµ
 	void lua_reg_release(lua_State* L, int idx)
 	{
 		if (idx)
@@ -269,7 +271,7 @@ namespace
 		lua_getglobal(L, "debug"); // stack: err debug
 		lua_getfield(L, -1, "traceback"); // stack: err debug debug.traceback
 
-		// debug.traceback() âîçâðàùàåò 1 çíà÷åíèå
+		// debug.traceback() Ð²Ð¾Ð·Ð²Ñ€Ð°Ñ‰Ð°ÐµÑ‚ 1 Ð·Ð½Ð°Ñ‡ÐµÐ½Ð¸Ðµ
 		if (lua_pcall(L, 0, 1, 0))
 		{
 			lua_pushstring(L, "Error in debug.traceback() call: ");
@@ -292,7 +294,7 @@ namespace
 		return 1;
 	}
 	//#pragma optimize( "", off )
-	// ìàëåíüêèé ïîìîùíèê, ÷òîáû ñàìèì íå ñ÷èòàòü êîëè÷åñòâî lua_push...() è lua_pop()
+	// Ð¼Ð°Ð»ÐµÐ½ÑŒÐºÐ¸Ð¹ Ð¿Ð¾Ð¼Ð¾Ñ‰Ð½Ð¸Ðº, Ñ‡Ñ‚Ð¾Ð±Ñ‹ ÑÐ°Ð¼Ð¸Ð¼ Ð½Ðµ ÑÑ‡Ð¸Ñ‚Ð°Ñ‚ÑŒ ÐºÐ¾Ð»Ð¸Ñ‡ÐµÑÑ‚Ð²Ð¾ lua_push...() Ð¸ lua_pop()
 	class LuaStackGuard
 	{
 		lua_State* luaState_;
@@ -688,12 +690,12 @@ static inline void throw_error(lua_State* L, const char* msg)
 	lua_error(L);
 }
 
-void function_ref(lua_State* L, int idx, int* pr)
+void function_ref(lua_State* L, int* pr)
 {
 	//if (*pr) luaL_unref(L, LUA_REGISTRYINDEX, *pr);
 	lua_reg_release(L, *pr);
-	if (!lua_isfunction(L, idx)) throw_error(L, "function required");
-	lua_pushvalue(L, idx);
+	if (!lua_isfunction(L, 2)) throw_error(L, "function required");
+	lua_pushvalue(L, 2);
 	//*pr = luaL_ref(L, LUA_REGISTRYINDEX);
 	*pr = lua_reg_store(L);
 }
@@ -757,60 +759,60 @@ public:
 	static void execute_lua_string(const char* code);
 	static void handler(int data);
 
-	void set_on_mouse_down(int iarg)
+	void set_on_mouse_down()
 	{
-		function_ref(L, iarg, &on_mouse_down_idx);
+		function_ref(L, &on_mouse_down_idx);
 	}
 
-	void set_on_key(int iarg)
+	void set_on_key()
 	{
-		function_ref(L, iarg, &on_key_idx);
+		function_ref(L, &on_key_idx);
 	}
 
-	void set_on_size(int iarg)
+	void set_on_size()
 	{
-		function_ref(L, iarg, &on_size_idx);
+		function_ref(L, &on_size_idx);
 	}
 
-	void set_on_close(int iarg)
+	void set_on_close()
 	{
-		function_ref(L, iarg, &on_close_idx);
+		function_ref(L, &on_close_idx);
 	}
 
-	void set_on_command(int iarg)
+	void set_on_command()
 	{
-		function_ref(L, iarg, &on_command_idx);
+		function_ref(L, &on_command_idx);
 	}
 
-	void set_on_scroll(int iarg)
+	void set_on_scroll()
 	{
-		function_ref(L, iarg, &on_scroll_idx);
+		function_ref(L, &on_scroll_idx);
 	}
 
-	void set_on_move(int iarg)
+	void set_on_move()
 	{
-		function_ref(L, iarg, &on_move_idx);
+		function_ref(L, &on_move_idx);
 	}
 
-	void set_on_timer(int iarg, int delay)
+	void set_on_timer(int delay)
 	{
-		function_ref(L, iarg, &on_timer_idx);
+		function_ref(L, &on_timer_idx);
 		create_timer(delay);
 	}
 
-	void set_on_show(int iarg)
+	void set_on_show()
 	{
-		function_ref(L, iarg, &on_show_idx);
+		function_ref(L, &on_show_idx);
 	}
 
-	void set_on_activate(int iarg)
+	void set_on_activate()
 	{
-		function_ref(L, iarg, &on_activate_idx);
+		function_ref(L, &on_activate_idx);
 	}
 
-	void set_on_paint(int iarg)
+	void set_on_paint()
 	{
-		function_ref(L, iarg, &on_paint);
+		function_ref(L, &on_paint);
 	}
 
 private:
@@ -998,14 +1000,14 @@ void LuaWindow::move()
 	dispatch_ref(L, on_move_idx);
 }
 
-bool LuaWindow::command(int arg1, int arg2)
+bool LuaWindow::command(int ctrlID, int arg2)
 {
-	return dispatch_ref(L, on_command_idx, arg1, arg2);
+	return dispatch_ref(L, on_command_idx, ctrlID, arg2);
 }
 
-void LuaWindow::scroll(int code, int posn)
+void LuaWindow::scroll(int ctrlID, int posn)
 {
-	dispatch_ref(L, on_scroll_idx, code, posn);
+	dispatch_ref(L, on_scroll_idx, ctrlID, posn);
 }
 
 void LuaWindow::timer()
@@ -1402,44 +1404,44 @@ protected:
 public:
 	LuaControl() = default;
 
-	void set_paint(int iarg)
+	void set_paint()
 	{
-		function_ref(L, iarg, &on_paint_idx);
+		function_ref(L, &on_paint_idx);
 	}
 
-	void set_select(int iarg)
+	void set_select()
 	{
-		function_ref(L, iarg, &on_select_idx);
+		function_ref(L, &on_select_idx);
 	}
 
-	void set_double_click(int iarg)
+	void set_double_click()
 	{
-		function_ref(L, iarg, &on_dbclick_idx);
+		function_ref(L, &on_dbclick_idx);
 	}
 
-	void set_onkey(int iarg)
+	void set_onkey()
 	{
-		function_ref(L, iarg, &on_key_idx);
+		function_ref(L, &on_key_idx);
 	}
 
-	void set_on_close(int iarg)
+	void set_on_close()
 	{
-		function_ref(L, iarg, &on_close_idx);
+		function_ref(L, &on_close_idx);
 	}
 
-	void set_on_focus(int iarg)
+	void set_on_focus()
 	{
-		function_ref(L, iarg, &on_focus_idx);
+		function_ref(L, &on_focus_idx);
 	}
 
-	void set_on_tip(int iarg)
+	void set_on_tip()
 	{
-		function_ref(L, iarg, &on_tip_idx);
+		function_ref(L, &on_tip_idx);
 	}
 
-	void set_on_updown(int iarg)
+	void set_on_updown()
 	{
-		function_ref(L, iarg, &on_updn_idx);
+		function_ref(L, &on_updn_idx);
 	}
 };
 
@@ -1835,7 +1837,7 @@ int do_test_function(lua_State* L)
 
 /////////////////////////////////////////////////////////////////////////////////////////
 //  this will allow us to hand keyboard focus over to editor
-//  gui.pass_focus() ïåðåêëþ÷àåì ôîêóñ íà ðåäàêòîð
+//  gui.pass_focus() Ð¿ÐµÑ€ÐµÐºÐ»ÑŽÑ‡Ð°ÐµÐ¼ Ñ„Ð¾ÐºÑƒÑ Ð½Ð° Ñ€ÐµÐ´Ð°ÐºÑ‚Ð¾Ñ€
 static int do_pass_focus(lua_State* L)
 {
 	if (TWin* code_wnd = get_code_window())
@@ -2237,25 +2239,57 @@ int store_data(lua_State* L, const std::wstring_view item, MessageHandler* pmh)
 	return pmh->add_item(ref_idx);
 }
 
+int PropsGetInt(lua_State* L, const char* key)
+{
+	int result = 0;
+	int top = lua_gettop(L);
+	lua_getglobal(L, "props");
+	if (lua_isnoneornil(L, -1))
+	{
+		lua_pop(L, 1);
+		try {
+			result = std::stoi(key);}
+		catch (...) {}; 
+		return result;
+	}
+	lua_getfield(L, -1, key);
+	const char* tmp = lua_tostring(L, -1);
+	try {
+		result = std::stoi(tmp);
+	}
+	catch (...) {};
+	lua_settop(L, top);
+	return result;
+}
+
 void construct_menu(lua_State* L, vecws& items, HMENU hm, MessageHandler* dispatcher)
 {
 	while (items.size())
 	{
 		std::wstring item = std::move(items[0]);
 		items.erase(items.begin());
-		constexpr wchar_t PopUpBegin[]{ L"POPUPBEGIN" };
-		size_t pos = item.find(PopUpBegin);
-		if (pos != std::wstring::npos)
+		constexpr const std::wstring_view PopUpBegin{ L"POPUPBEGIN" };
+		if (item.ends_with(PopUpBegin))
 		{
-			const wchar_t* itm_caption = item.data() + pos + std::size(PopUpBegin);
+			item.erase(item.size() - 1 - PopUpBegin.size());
 			HMENU submenu = CreatePopupMenu();
-			AppendMenu(hm, MF_STRING | MF_POPUP, reinterpret_cast<UINT_PTR>(submenu), itm_caption);
+			AppendMenu(hm, MF_STRING | MF_POPUP, reinterpret_cast<UINT_PTR>(submenu), item.c_str());
 			construct_menu(L, items, submenu, dispatcher);
 			continue;
 		}
-		pos = item.find(L"POPUPEND");
-		if (pos != std::wstring::npos) return;
-		pos = item.find(L"|");
+		if (const std::wstring_view PopUpEnd{ L"POPUPEND" }; item.ends_with(PopUpEnd))
+		{
+			// @value|POPUPEND
+			if (item.starts_with(L'@'))
+			{
+				item.erase(0, 1).erase(item.size() - 1 - PopUpEnd.size());
+				int check = PropsGetInt(L, UTF8FromString(item).c_str());
+				int cnt = GetMenuItemCount(hm);
+				::CheckMenuRadioItem(hm, 0, cnt - 1, std::clamp(check, 0, cnt - 1), MF_BYPOSITION);
+			}
+			return;
+		}
+		const size_t pos = item.find(L'|');
 		if (pos == std::wstring::npos)
 		{
 			AppendMenu(hm, MF_SEPARATOR, 0, NULL);
@@ -2628,56 +2662,56 @@ int listbox_selection(lua_State* L)
 // wnd:on_tip(function or <name global function>)
 int window_on_tip(lua_State* L)
 {
-	if (LuaControl* lc = lua_cast<LuaControl>(L)) lc->set_on_tip(2);
+	if (LuaControl* lc = lua_cast<LuaControl>(L)) lc->set_on_tip();
 	return 0;
 }
 
 // wnd:on_select(function or <name global function>)
 int window_on_select(lua_State* L)
 {
-	if (LuaControl* lc = lua_cast<LuaControl>(L)) lc->set_select(2);
+	if (LuaControl* lc = lua_cast<LuaControl>(L)) lc->set_select();
 	return 0;
 }
 
 // wnd:on_double_click(function or <name global function>)
 int window_on_double_click(lua_State* L)
 {
-	if (LuaControl* lc = lua_cast<LuaControl>(L)) lc->set_double_click(2);
+	if (LuaControl* lc = lua_cast<LuaControl>(L)) lc->set_double_click();
 	return 0;
 }
 
 // wnd:on_close(function or <name global function>)
 int window_on_close(lua_State* L)
 {
-	if (LuaWindow* cw = lua_cast<LuaWindow>(L)) cw->set_on_close(2);
+	if (LuaWindow* cw = lua_cast<LuaWindow>(L)) cw->set_on_close();
 	return 0;
 }
 
 // wnd:on_command(function or <name global function>)
 int window_on_command(lua_State* L)
 {
-	if (LuaWindow* cw = lua_cast<LuaWindow>(L)) cw->set_on_command(2);
+	if (LuaWindow* cw = lua_cast<LuaWindow>(L)) cw->set_on_command();
 	return 0;
 }
 
 // wnd:on_size(function)
 int window_on_size(lua_State* L)
 {
-	if (LuaWindow* cw = lua_cast<LuaWindow>(L)) cw->set_on_size(2);
+	if (LuaWindow* cw = lua_cast<LuaWindow>(L)) cw->set_on_size();
 	return 0;
 }
 
 // wnd:on_scroll(function or <name global function>)
 int window_on_scroll(lua_State* L)
 {
-	if (LuaWindow* cw = lua_cast<LuaWindow>(L)) cw->set_on_scroll(2);
+	if (LuaWindow* cw = lua_cast<LuaWindow>(L)) cw->set_on_scroll();
 	return 0;
 }
 
 // wnd:on_timer(function, delay)
 int window_on_timer(lua_State* L)
 {
-	if (LuaWindow* cw = lua_cast<LuaWindow>(L)) cw->set_on_timer(2, luaL_optnumber(L, 3, 1) * 1000);
+	if (LuaWindow* cw = lua_cast<LuaWindow>(L)) cw->set_on_timer(luaL_optnumber(L, 3, 1) * 1000);
 	return 0;
 }
 
@@ -2691,14 +2725,14 @@ int window_stop_timer(lua_State* L)
 // wnd:on_show(function or <name global function>)
 int window_on_show(lua_State* L)
 {
-	if (LuaWindow* cw = lua_cast<LuaWindow>(L)) cw->set_on_show(2);
+	if (LuaWindow* cw = lua_cast<LuaWindow>(L)) cw->set_on_show();
 	return 0;
 }
 
 // wnd:on_move(function or <name global function>)
 int window_on_move(lua_State* L)
 {
-	if (LuaWindow* cw = lua_cast<LuaWindow>(L)) cw->set_on_move(2);
+	if (LuaWindow* cw = lua_cast<LuaWindow>(L)) cw->set_on_move();
 	return 0;
 }
 
@@ -2708,11 +2742,11 @@ int window_on_focus(lua_State* L)
 	TWin* w = window_arg(L);
 	if (LuaControl* lc = dynamic_cast<LuaControl*>(w))
 	{
-		lc->set_on_focus(2);
+		lc->set_on_focus();
 	}
 	else if (LuaWindow* lw = dynamic_cast<LuaWindow*>(w))
 	{
-		lw->set_on_activate(2);
+		lw->set_on_activate();
 	}
 	return 0;
 }
@@ -2723,7 +2757,7 @@ int window_on_paint(lua_State* L)
 	TWin* w = window_arg(L);
 	if (LuaWindow* lw = dynamic_cast<LuaWindow*>(w))
 	{
-		lw->set_on_paint(2);
+		lw->set_on_paint();
 	}
 	return 0;
 }
@@ -2734,11 +2768,11 @@ int window_on_key(lua_State* L)
 	TWin* w = window_arg(L);
 	if (LuaControl* lc = dynamic_cast<LuaControl*>(w))
 	{
-		lc->set_onkey(2);
+		lc->set_onkey();
 	}
 	else if (LuaWindow* lw = dynamic_cast<LuaWindow*>(w))
 	{
-		lw->set_on_key(2);
+		lw->set_on_key();
 	}
 	return 0;
 }
@@ -2748,7 +2782,7 @@ int window_on_mouse_down(lua_State* L)
 {
 	if (LuaWindow* lw = dynamic_cast<LuaWindow*>(window_arg(L)))
 	{
-		lw->set_on_mouse_down(2);
+		lw->set_on_mouse_down();
 	}
 	return 0;
 }
@@ -2891,7 +2925,7 @@ int do_get_ctrl_id(lua_State* L)
 }
 
 // simple tooltip
-// wnd:set_tiptext(ctrID, "tips","optCaprion", bBaloonStype, bCloseBtn, IconType)
+// wnd:set_tiptext(ctrID, "sTips","sOptCaprion", bOptBaloonStyle, bOptCloseBtn, optIconType)
 int do_set_tooltip(lua_State* L)
 {
 	if (TEventWindow* form = lua_cast<TEventWindow>(L))
@@ -3324,7 +3358,7 @@ int add_updown(lua_State* L)
 // ud:on_updown(function or <name global function>)
 int updown_on_updown(lua_State* L)
 {
-	if (TUpDownLua* lc = check_udc(L)) lc->set_on_updown(2);
+	if (TUpDownLua* lc = check_udc(L)) lc->set_on_updown();
 	return 0;
 }
 
@@ -3745,8 +3779,10 @@ int luaopen_gui(lua_State* L)
 	luaL_register(L, "gui", gui);
 #else
 	luaL_newlib(L, gui);
-#endif
 	lua_pushvalue(L, -1);  // copy of module
 	lua_setglobal(L, "gui");
+#endif
+
+	lua_openconstants(L);	// Export WINAPI constants
 	return 1;
 }

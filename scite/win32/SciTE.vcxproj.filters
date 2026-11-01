@@ -577,6 +577,15 @@
       <Filter>scintilla</Filter>
     </ClCompile>
     <ClCompile Include="..\win32\WinBasics.cxx" />
+    <ClCompile Include="..\..\lexilla\lexers\LexUnbound.cxx">
+      <Filter>lexers</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\lexilla\lexers\LexABAP.cxx">
+      <Filter>lexers</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\lexilla\lexers\LexEuphoria.cxx">
+      <Filter>lexers</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\src\Cookie.h" />

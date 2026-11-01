@@ -82,7 +82,7 @@ if left then -- left
 	local count = editor:CountCharacters(ss, se)
 	editor:CharLeft()
 	editor:CharLeftExtend()
-	local sel = editor:GetSelText()
+	local sel = GetSelectedText()
 	editor:DeleteBack()
 	local nss = editor:PositionBefore(ss)
 	local nse = nss
@@ -100,7 +100,7 @@ else -- right
 	end
 	local forward = editor.Anchor > editor.CurrentPos
 	local count = editor:CountCharacters(ss, se)
-	local sel, len = editor:GetSelText()
+	local sel = GetSelectedText()
 	editor:ReplaceSel('')
 	editor:CharRight()
 	editor:InsertText(-1, sel)

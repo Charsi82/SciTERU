@@ -53,7 +53,7 @@ end
 
 local str = ''
 if editor.Focus then
-  str = editor:GetSelText()
+  str = GetSelectedText()
 else
   str = props['CurrentSelection']
 end

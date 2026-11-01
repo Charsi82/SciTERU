@@ -68,6 +68,10 @@ public:
 	bool OnSavePointLeft() override;
 	bool OnStyle(Scintilla::Position, Scintilla::Position, int, StyleWriter *) override;
 
+#ifdef RB_HSC
+	void OnHotSpot(Scintilla::Position, Scintilla::Position) override; //!-change-[OnDoubleClick]
+#endif // RB_HSC
+
 #ifdef RB_ODBCLK
 	bool OnDoubleClick(int) override; //!-change-[OnDoubleClick]
 #else
@@ -125,9 +129,9 @@ public:
 	void OnTabMove(int, int) override;
 #endif //RB_ONTABMOVE
 
-#ifdef RB_OFP
+#ifdef RB_ON_FIND_PROP
 	void OnFindProperty(const char*) override;
-#endif //RB_OFP
+#endif //RB_ON_FIND_PROP
 
 	bool OnUserStrip(int control, int change) override;
 	bool NeedsOnClose() override;

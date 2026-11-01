@@ -25,16 +25,22 @@ dofile(props["SciteDefaultHome"] .. "\\tools\\URL_detect.lua")
 --------------------------------------------------------
 function L(ids) return scite.GetTranslation( ids ) end
 --------------------------------------------------------
---- Returns current hotspot's text
-function GetCurrentHotspot()
-	local s = editor.CurrentPos
-	local e = s + 1
-	local l = editor.Length
-	s = s - 1 -- we know we're at hotspot
-	while editor.StyleHotSpot[editor.StyleAt[s]] and s >= 0 do s = s - 1 end
-	while editor.StyleHotSpot[editor.StyleAt[e]] and e <= l do e = e + 1 end
-	return editor:textrange(s + 1, e)
+function GetSelectedText()
+	local idx = editor.Selections-1
+	return editor:textrange(editor.SelectionNStart[idx], editor.SelectionNEnd[idx])
 end
+--------------------------------------------------------
+
+--- Returns current hotspot's text
+-- function GetCurrentHotspot()
+	-- local s = editor.CurrentPos
+	-- local e = s + 1
+	-- local l = editor.Length
+	-- s = s - 1 -- we know we're at hotspot
+	-- while editor.StyleHotSpot[editor.StyleAt[s]] and s >= 0 do s = s - 1 end
+	-- while editor.StyleHotSpot[editor.StyleAt[e]] and e <= l do e = e + 1 end
+	-- return editor:textrange(s + 1, e)
+-- end
 
 --------------------------------------------------------
 --- Returns current EOL symbol and it's length
@@ -74,8 +80,8 @@ end
 -- string.to_pattern возращает строку, пригодную для использования
 -- в виде паттерна в string.find и т.п.
 -- Например: "xx-yy" -> "xx%-yy"
-local lua_patt_chars = "[%(%)%.%+%-%*%?%[%]%^%$%%]" -- управляющие паттернами символов Lua:
 function string.pattern(s)
+	local lua_patt_chars = "[%(%)%.%+%-%*%?%[%]%^%$%%]" -- управляющие паттернами символов Lua:
 	return (s:gsub(lua_patt_chars, '%%%0')) -- фактически экранирование служебных символов символом %
 end
 
@@ -371,6 +377,11 @@ AddEventHandler("OnOpen", function()
 	if #hs_fore_color > 0 then editor:SetHotspotActiveFore(true, encodeRGB2WIN(hs_fore_color)) end --0xFF0000
 	local hs_back_color = props['hotspot.back']
 	if #hs_back_color > 0 then editor:SetHotspotActiveBack(true, encodeRGB2WIN(hs_back_color)) end --0x62E399
+	--AddEventHandler("OnLanguage", function() event("TryFold")() end) -- editor недоступен
+	AddEventHandler("OnLanguage", 
+	function()
+		AddEventHandler("OnUpdateUI", function() event("TryFold")() end, true)
+	end)
 end, 'RunOnce')
 
 -- on change props['what.find'] = value
@@ -429,8 +440,10 @@ local function orderedPairs(t)
 end
 
 -- красивая сериализация таблицы
+local processed = {}
 function serializeTable(t, indent)
 	indent = indent or 0
+	if indent == 0 then processed = {} end
 	local spacing = string.rep("  ", indent)
 	local result = {}
 
@@ -446,7 +459,12 @@ function serializeTable(t, indent)
 			if next(v) == nil then
 				table.insert(result, "{}")
 			else
-				table.insert(result, "\n" .. serializeTable(v, indent + 1))
+				if not processed[v] then
+					processed[v] = true
+					table.insert(result, "\n" .. serializeTable(v, indent + 1))
+				else
+					table.insert(result,  "{ ... }")
+				end
 			end
 		else
 			table.insert(result, type(v) == "string" and string.format("%q", v) or tostring(v))
@@ -516,6 +534,6 @@ end
 function string.split(s, sep)
 	local t = {}
 	if not sep then sep = " " end
-	s:gsub("[^"..sep.."]+", function(ch) t[#t+1]=ch end)
+	s:gsub("[^"..sep.."]*", function(ch) t[#t+1]=ch end)
 	return t
 end

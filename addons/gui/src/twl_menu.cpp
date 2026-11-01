@@ -1,4 +1,4 @@
-// TWL_MENU.CPP
+﻿// TWL_MENU.CPP
 // Steve Donovan, 2003
 // This is GPL'd software, and the usual disclaimers apply.
 // See LICENCE
@@ -8,9 +8,8 @@
 #include <list>
 #include <string>
 #include <vector>
-#ifdef __GNUC__
-	#include <algorithm>
-#endif
+#include <algorithm>
+
 #include "twl_menu.hpp"
 #include "lua.hpp"
 #include "luabinder.hpp"
@@ -86,6 +85,7 @@ namespace
 		void insertSeparator(int id) const;
 		void deleteMenuItem(int id, bool by_position) const;
 		HMENU insertSubMenu(int id, std::wstring_view caption) const;
+		void setRadioMenu(int from, int to, int check) const;
 	};
 
 	int CMenu::getMenuItemCount() const
@@ -196,6 +196,11 @@ namespace
 		else
 			InsertMenu(_hMenu, id, MF_STRING | MF_POPUP | MF_BYPOSITION, reinterpret_cast<UINT_PTR>(hSubMenu), caption.data());
 		return hSubMenu;
+	}
+
+	void CMenu::setRadioMenu(int from, int to, int check) const
+	{
+		::CheckMenuRadioItem(_hMenu, from, to, check, MF_BYPOSITION);
 	}
 
 	//////////////////////////////////////
@@ -314,30 +319,41 @@ namespace
 		}
 		return 0;
 	}
+
+	int do_set_radio_submenu(lua_State* L)
+	{
+		const CMenu* pMenu = check_cmenu(L);
+		int check = static_cast<int>(luaL_checkinteger(L, 2));
+		int from = static_cast<int>(luaL_optinteger(L, 3, 0));
+		int to = static_cast<int>(luaL_optinteger(L, 4, pMenu->getMenuItemCount()));
+		pMenu->setRadioMenu(from, to, std::clamp(check, from, to));
+		return 0;
+	}
 }
 
 template<>
 const luaL_Reg LuaBinder<CMenu>::metamethods[] =
 {
-	{ "__gc",		do_destroy<CMenu> },
+	{ "__gc",			do_destroy<CMenu> },
 	{ NULL, NULL }
 };
 
 template<>
 const luaL_Reg LuaBinder<CMenu>::methods[] =
 {
-	{ "count",   		do_item_count	},
-	{ "command_id",		do_command_id	},
-	{ "check_item",		do_check_item	},
-	{ "enable_item",	do_enable_item	},
-	{ "modify_item",	do_modify_item	},
-	{ "set_icon",		do_set_icon 	},
+	{ "count",   		do_item_count		},
+	{ "command_id",		do_command_id		},
+	{ "check_item",		do_check_item		},
+	{ "enable_item",	do_enable_item		},
+	{ "modify_item",	do_modify_item		},
+	{ "set_icon",		do_set_icon 		},
 
-	{ "insert_item",	do_insert_item	},
-	{ "remove_item",	do_remove_item  },
+	{ "insert_item",	do_insert_item		},
+	{ "remove_item",	do_remove_item		},
 
-	{ "insert_submenu",	do_insert_submenu},
-	{ "get_submenu",	do_get_submenu	},
+	{ "insert_submenu",	do_insert_submenu	},
+	{ "get_submenu",	do_get_submenu		},
+	{ "set_radio",		do_set_radio_submenu},
 	{ NULL, NULL }
 };
 

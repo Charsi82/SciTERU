@@ -1,4 +1,4 @@
-// @file Utf8_16.cxx
+﻿// @file Utf8_16.cxx
 // Copyright (C) 2002 Scott Kirkwood
 //
 // Permission to use, copy, modify, distribute and sell this code
@@ -473,6 +473,7 @@ std::unique_ptr<Writer> Writer::Allocate(UniMode unicodeMode, size_t bufferSize)
 
 #ifdef RB_UTF8AC
 //[mhb] 07/05/09 : check whether a data block contains UTF8 chars
+#if 0 
 bool Has_UTF8_Char(const char* buf, size_t size) noexcept {
 	if (!buf || size < 2) { return false; }
 	const unsigned char* p = reinterpret_cast<const unsigned char*>(buf);
@@ -513,6 +514,53 @@ bool Has_UTF8_Char(const char* buf, size_t size) noexcept {
 		p++; i++;
 	}
 	return cnt;
+}
+#endif
+//#include <cstdint>
+
+// true, если весь буфер — корректная строгия UTF-8 последовательность.
+bool Has_UTF8_Char(std::string_view s) noexcept {
+	size_t i = 0;
+	while (i < s.size()) {
+		unsigned char c = s[i];
+
+		size_t extra;          // сколько доп. байт ожидается
+		uint32_t cp;           // накопленный кодпоинт
+		uint32_t min_cp;       // минимум для этой длины (защита от overlong)
+
+		if (c < 0x80) {              // 0xxxxxxx
+			i += 1;
+			continue;
+		}
+		else if ((c & 0xE0) == 0xC0) {
+			extra = 1; cp = c & 0x1F; min_cp = 0x80;
+		}
+		else if ((c & 0xF0) == 0xE0) {
+			extra = 2; cp = c & 0x0F; min_cp = 0x800;
+		}
+		else if ((c & 0xF8) == 0xF0) {
+			extra = 3; cp = c & 0x07; min_cp = 0x10000;
+		}
+		else {
+			return false;            // одиночный continuation-байт или 0xF8..0xFF
+		}
+
+		// проверяем, что все доп. байты — continuation и не выходим за буфер
+		if (i + extra >= s.size()) return false;
+		for (size_t k = 1; k <= extra; ++k) {
+			unsigned char cc = s[i + k];
+			if ((cc & 0xC0) != 0x80) return false;
+			cp = (cp << 6) | (cc & 0x3F);
+		}
+
+		// overlong-форма
+		if (cp < min_cp) return false;
+		// суррогаты и потолок Unicode
+		if (cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) return false;
+
+		i += extra + 1;
+	}
+	return true;
 }
 //!-end-[utf8.auto.check]
 #endif // RB_UTF8AC

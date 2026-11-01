@@ -80,7 +80,7 @@ public:
 	void SetSciTE(SciTEWin *pSciTEWin_) noexcept {
 		pSciTEWin = pSciTEWin_;
 	}
-	void Paint(HDC hDC, GUI::Rectangle rcPaint);
+	void Paint(HDC hDC, GUI::Rectangle rcPaint) noexcept;
 	LRESULT WndProc(UINT iMessage, WPARAM wParam, LPARAM lParam) override;
 };
 
@@ -130,7 +130,8 @@ protected:
 	static SciTEWin *app;
 	WINDOWPLACEMENT winPlace;
 	RECT rcWorkArea;
-	GUI::gui_char openWhat[200];
+	static constexpr size_t maxCustomFilter = 200;
+	GUI::gui_char openWhat[maxCustomFilter];
 	GUI::gui_char tooltipText[MAX_PATH*2 + 1];
 	bool tbLarge;
 	bool modalParameters;
@@ -208,8 +209,8 @@ protected:
 
 	void SetMenuItem(int menuNumber, int position, int itemID,
 			 const GUI::gui_char *text, const GUI::gui_char *mnemonic = nullptr) override;
-	void RedrawMenu() override;
-	void DestroyMenuItem(int menuNumber, int itemID) override;
+	void RedrawMenu() noexcept override;
+	void DestroyMenuItem(int menuNumber, int itemID) noexcept override;
 	void CheckAMenuItem(int wIDCheckItem, bool val) override;
 	void EnableAMenuItem(int wIDCheckItem, bool val) override;
 	void CheckMenus() override;
@@ -317,7 +318,7 @@ protected:
 	void FindInFiles() override;
 	void Replace() override;
 	void FindReplace(bool replace) override;
-	void DestroyFindReplace() override;
+	void DestroyFindReplace() noexcept override;
 
 	BOOL GoLineMessage(HWND hDlg, UINT message, WPARAM wParam);
 	static INT_PTR CALLBACK GoLineDlg(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam);

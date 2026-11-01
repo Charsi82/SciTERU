@@ -53,4 +53,36 @@ GUI::gui_string ClassNameOfWindow(HWND hWnd);
 
 std::optional<DWORD> RegistryGetDWORD(HKEY hKeyBase, LPCWSTR lpSubKey, LPCWSTR valueName) noexcept;
 
+class GdiDC {
+	HDC hdc;
+	HWND hWnd{};
+public:
+	GdiDC() noexcept {
+		hdc = ::CreateCompatibleDC({});
+	}
+	explicit GdiDC(HWND hWnd_) noexcept {
+		hWnd = hWnd_;
+		hdc = ::GetDC(hWnd);
+	}
+	// Deleted so GdiDC objects can not be copied.
+	GdiDC(const GdiDC &) = delete;
+	GdiDC(GdiDC &&) = delete;
+	GdiDC &operator=(const GdiDC &) = delete;
+	GdiDC &operator=(GdiDC &&) = delete;
+	~GdiDC() noexcept {
+		if (hWnd) {
+			::ReleaseDC(hWnd, hdc);
+		} else {
+			::DeleteDC(hdc);
+		}
+		hdc = {};
+	}
+	explicit operator bool() const noexcept {
+		return hdc;
+	}
+	[[nodiscard]] HDC get() const noexcept {
+		return hdc;
+	}
+};
+
 #endif

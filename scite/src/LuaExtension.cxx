@@ -1012,7 +1012,7 @@ bool call_function(lua_State *L, int nargs, bool ignoreFunctionReturnValue=false
 #ifdef RB_OnSendEditor
 	//!-start-[macro] [OnSendEditor]
 	const char* call_sfunction(lua_State* L, int nargs, bool ignoreFunctionReturnValue = false) {
-		const char* handled = NULL;
+		const char* handled = nullptr;
 		if (L) {
 			int traceback = 0;
 			if (tracebackEnabled) {
@@ -1090,23 +1090,6 @@ bool call_function(lua_State *L, int nargs, bool ignoreFunctionReturnValue=false
 				lua_pushinteger(luaState, numberArg);
 				lua_pushinteger(luaState, numberArg2);
 				lua_pushstring(luaState, stringArg);
-				handled = call_sfunction(luaState, 3);
-			}
-			else {
-				lua_pop(luaState, 1);
-			}
-		}
-		return handled;
-	}
-
-	const char* CallNamedFunction(const char* name, lua_Integer numberArg, const char* stringArg, lua_Integer numberArg2) {
-		const char* handled = nullptr;
-		if (luaState) {
-			lua_getglobal(luaState, name);
-			if (lua_isfunction(luaState, -1)) {
-				lua_pushinteger(luaState, numberArg);
-				lua_pushstring(luaState, stringArg);
-				lua_pushinteger(luaState, numberArg2);
 				handled = call_sfunction(luaState, 3);
 			}
 			else {
@@ -2054,7 +2037,7 @@ bool LuaExtension::OnExecute(const char *s) {
 			lua_pushliteral(luaState, "match");							// RB_LEONE_1/3: "find" -> "match"
 #else
 			lua_pushliteral(luaState, "find");
-#endif
+#endif // RB_LEONE
 			lua_rawget(luaState, -2);
 			if (lua_isfunction(luaState, -1)) {
 				lua_pushstring(luaState, s);
@@ -2063,14 +2046,14 @@ bool LuaExtension::OnExecute(const char *s) {
 				const int status = lua_pcall(luaState, 2, 2, 0);		// RB_LEONE_2/3: 2, 4, 0 -> 2, 2, 0
 #else
 				const int status = lua_pcall(luaState, 2, 4, 0);
-#endif
+#endif // RB_LEONE
 				if (status==0) {
 					lua_insert(luaState, stackBase+1);	//function
 #ifdef RB_LEONE
 					lua_gettable(luaState, -3);							// RB_LEONE_3/3: LUA_GLOBALSINDEX -> -3
 #else
 					lua_gettable(luaState, LUA_GLOBALSINDEX);
-#endif
+#endif // RB_LEONE
 					if (!lua_isnil(luaState, -1)) {
 						if (lua_isfunction(luaState, -1)) {
 							// Try calling it and, even if it fails, short-circuit Filerx
@@ -2147,6 +2130,12 @@ bool LuaExtension::OnSave(const char *filename) {
 #endif // RB_BUILD
 	return result;
 }
+
+#ifdef RB_HSC
+void LuaExtension::OnHotSpot(Scintilla::Position pos1, Scintilla::Position pos2) {
+	CallNamedFunction("OnHotSpot", pos1, pos2);
+}
+#endif// RB_HSC
 
 bool LuaExtension::OnChar(char ch) {
 	const char chs[2] = {ch, '\0'};
@@ -2629,7 +2618,7 @@ bool LuaExtension::OnMarginClick() {
 #ifdef RB_ULID
 //!-start-[UserListItemID]
 bool LuaExtension::OnUserListSelection(int listType, const char* selection, Scintilla::Position id) {
-	return CallNamedFunction("OnUserListSelection", listType, selection, id) != nullptr;
+	return CallNamedFunction("OnUserListSelection", listType, id, selection) != nullptr;
 }
 //!-end-[UserListItemID]
 #else
@@ -2717,7 +2706,7 @@ bool LuaExtension::OnMenuCommand(int cmd, int source) {
 	return CallNamedFunction("OnMenuCommand", cmd, source);
 }
 //!-end-[OnMenuCommand]
-#endif //RB_OMC
+#endif // RB_OMC
 
 //!-start-[OnSendEditor]
 const char* LuaExtension::OnSendEditor(Scintilla::Message msg, uintptr_t wp, const char* lp) {
@@ -2727,25 +2716,25 @@ const char* LuaExtension::OnSendEditor(Scintilla::Message msg, uintptr_t wp, lon
 	return CallNamedFunction("OnSendEditor", static_cast<lua_Integer>(msg), wp, lp);
 }
 //!-end-[OnSendEditor]
-#endif //RB_OnSendEditor
+#endif // RB_OnSendEditor
 
 #ifdef RB_LangMenuChecker
 void LuaExtension::OnLanguage(const char* lang)
 {
 	CallNamedFunction("OnLanguage", lang);
 }
-#endif //RB_LangMenuChecker
+#endif // RB_LangMenuChecker
 
 #ifdef RB_ONTABMOVE
 void LuaExtension::OnTabMove(int idx_from, int idx_to)
 {
 	CallNamedFunction("OnTabMove", idx_from + 1, idx_to + 1);
 }
-#endif //RB_ONTABMOVE
+#endif // RB_ONTABMOVE
 
-#ifdef RB_OFP
+#ifdef RB_ON_FIND_PROP
 void LuaExtension::OnFindProperty(const char* msg)
 {
 	CallNamedFunction("OnFindProperty", msg);
 }
-#endif //RB_OFP
+#endif // RB_ON_FIND_PROP

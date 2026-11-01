@@ -433,7 +433,7 @@ function MacroFillToBuffer(mode)
 end
 
 function MacroLoadFromSelection()
-  macro_load(editor:GetSelText())
+  macro_load(GetSelectedText())
   -- autosave
   if props['macro.autosave'] == "1" then
     MacroSaveToFile(macro_file_path())
