@@ -29,9 +29,9 @@ using namespace Lexilla;
 namespace {
 	// Use an unnamed namespace to protect the functions and classes from name conflicts
 
-	constexpr bool IsAWordChar(int ch) noexcept {
-		return (ch < 0x80) && isalnum(ch);
-	}
+	// constexpr bool IsAWordChar(int ch) noexcept {
+		// return (ch < 0x80) && isalnum(ch);
+	// }
 
 	bool IsCommentLine(Sci_Position line, LexAccessor& styler) {
 		Sci_Position pos = styler.LineStart(line);
@@ -94,51 +94,17 @@ namespace {
 		OptionsUnbound options;
 		OptionSetUnbound osUnbound;
 	public:
-		LexerUnbound(const char* languageName_, int language_) :
-			DefaultLexer(languageName_, language_, lexicalClasses, std::size(lexicalClasses)) {}
-		// Deleted so LexerUnbound objects can not be copied.
-		LexerUnbound(const LexerUnbound&) = delete;
-		LexerUnbound(LexerUnbound&&) = delete;
-		void operator=(const LexerUnbound&) = delete;
-		void operator=(LexerUnbound&&) = delete;
-		~LexerUnbound() override = default;
-
-		void SCI_METHOD Release() override {
-			delete this;
-		}
-		int SCI_METHOD Version() const override {
-			return lvRelease5;
-		}
-		const char* SCI_METHOD PropertyNames() override {
-			return osUnbound.PropertyNames();
-		}
-		int SCI_METHOD PropertyType(const char* name) override {
-			return osUnbound.PropertyType(name);
-		}
-		const char* SCI_METHOD DescribeProperty(const char* name) override {
-			return osUnbound.DescribeProperty(name);
+		LexerUnbound() :
+			DefaultLexer("unbound", SCLEX_UNBOUND, lexicalClasses, std::size(lexicalClasses)) {
+			SetOptionSet(&osUnbound);
 		}
 		Sci_Position SCI_METHOD PropertySet(const char* key, const char* val) override;
-		const char* SCI_METHOD PropertyGet(const char* key) override {
-			return osUnbound.PropertyGet(key);
-		}
-		const char* SCI_METHOD DescribeWordListSets() override {
-			return osUnbound.DescribeWordListSets();
-		}
 		Sci_Position SCI_METHOD WordListSet(int n, const char* wl) override;
-
 		void SCI_METHOD Lex(Sci_PositionU startPos, Sci_Position length, int initStyle, IDocument* pAccess) override;
 		void SCI_METHOD Fold(Sci_PositionU startPos, Sci_Position length, int initStyle, IDocument* pAccess) override;
 
-		void* SCI_METHOD PrivateCall(int, void*) override {
-			return nullptr;
-		}
-
-		//void BacktrackToStart(const LexAccessor &styler, int stateMask, Sci_PositionU &startPos, Sci_Position &lengthDoc, int &initStyle);
-		//Sci_PositionU LookbackNonWhite(LexAccessor &styler, Sci_PositionU startPos, int &chPrevNonWhite, int &stylePrevNonWhite);
-
 		static ILexer5* LexerFactoryUnbound() {
-			return new LexerUnbound("unbound", SCLEX_UNBOUND);
+			return new LexerUnbound();
 		}
 	};
 
@@ -306,7 +272,7 @@ namespace {
 				}
 				else if (setWordStart.Contains(sc.ch))
 				{
-					if (constexpr const std::string_view _keywords[] = 
+					if (constexpr const std::string_view _keywords[] =
 						{
 							"element ", "css ", "class ", "controller ", "macro ",
 							"constant ", "animation ", "layout ", " struct ", "extends "
@@ -356,17 +322,13 @@ namespace {
 			levelPrev = FoldLevelStart(styler.LevelAt(lineCurrent - 1));
 		int levelCurrent = levelPrev;
 		char chNext = styler[startPos];
-		char chPrev = styler.SafeGetCharAt(startPos - 1);
 		int styleNext = styler.StyleAt(startPos);
 		for (Sci_PositionU i = startPos; i < endPos; i++) {
 			char ch = chNext;
 			chNext = styler.SafeGetCharAt(i + 1);
 			int style = styleNext;
 			styleNext = styler.StyleAt(i + 1);
-			//int stylePrevCh = (i) ? styler.StyleAt(i - 1) : SCE_UB_DEFAULT;
 			bool atEOL = (ch == '\r' && chNext != '\n') || (ch == '\n');
-			//bool atLineStart = ((chPrev == '\r') || (chPrev == '\n')) || i == 0;
-
 			if (style == SCE_UB_OPERATOR) {
 				if (AnyOf(ch, '(', '[', '{')) {
 					levelCurrent++;
@@ -377,7 +339,7 @@ namespace {
 			}
 
 			if (atEOL) {
-			
+
 				// Comment folding
 				if (options.foldComment && IsCommentLine(lineCurrent, styler)) {
 					if (!IsCommentLine(lineCurrent - 1, styler)
@@ -388,9 +350,8 @@ namespace {
 						levelCurrent--;
 				}
 
-				int lev = levelPrev;
-				lev |= levelCurrent << FoldLevelShift;
-				lev |= FoldLevelFlags(levelPrev, levelCurrent, visibleChars == 0 && options.foldCompact, visibleChars > 0);
+				int lev = FoldLevelForCurrentNext(levelPrev, levelCurrent) |
+					FoldLevelFlags(levelPrev, levelCurrent, visibleChars == 0 && options.foldCompact, visibleChars > 0);
 				styler.SetLevelIfDifferent(lineCurrent, lev);
 				lineCurrent++;
 				levelPrev = levelCurrent;
@@ -398,7 +359,6 @@ namespace {
 			}
 			if (!isspacechar(ch))
 				visibleChars++;
-			chPrev = ch;
 		}
 		// Fill in the real level of the next line, keeping the current flags as they will be filled in later
 		const int flagsNext = styler.LevelAt(lineCurrent) & ~SC_FOLDLEVELNUMBERMASK;

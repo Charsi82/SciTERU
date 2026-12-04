@@ -11,7 +11,6 @@
 #ifdef RB_LEXER_EU
 #include <stdlib.h>
 #include <string.h>
-#include <ctype.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <fcntl.h>
@@ -37,11 +36,11 @@ using namespace Lexilla;
 namespace {
 	bool IsAWordChar(int ch) noexcept {
 		// '.' prevents filenames like get.e from being evaluated as a keyword
-		return (isalnum(ch) || ch == '_');
+		return (IsAlphaNumeric(ch) || ch == '_');
 	}
 
 	bool IsAHexChar(int ch) noexcept {
-		return isdigit(ch) || AnyOf(ch, 'A', 'B', 'C', 'D', 'E', 'F');
+		return IsADigit(ch) || AnyOf(ch, 'A', 'B', 'C', 'D', 'E', 'F');
 	}
 
 	bool IsEscapedChar(int ch) noexcept {
@@ -91,16 +90,16 @@ namespace {
 				sc.SetState(SCE_EUPHORIA_DEFAULT);
 			}
 			else if (sc.state == SCE_EUPHORIA_NUMBER) {
-				if ((sc.ch == '+' || sc.ch == '-') && sc.chPrev != 'e' && !isdigit(sc.chNext)) {
+				if ((sc.ch == '+' || sc.ch == '-') && sc.chPrev != 'e' && !IsADigit(sc.chNext)) {
 					sc.SetState(SCE_EUPHORIA_DEFAULT);
 				}
-				else if (sc.ch == '.' && (!isdigit(sc.chNext))) {
+				else if (sc.ch == '.' && (!IsADigit(sc.chNext))) {
 					sc.SetState(SCE_EUPHORIA_DEFAULT);
 				}
-				else if (sc.ch == 'e' && !isdigit(sc.chPrev)) {
+				else if (sc.ch == 'e' && !IsADigit(sc.chPrev)) {
 					sc.SetState(SCE_EUPHORIA_DEFAULT);
 				}
-				else if (!isdigit(sc.ch) && sc.ch != 'e') {
+				else if (!IsADigit(sc.ch) && sc.ch != 'e') {
 					sc.SetState(SCE_EUPHORIA_DEFAULT);
 				}
 			}
@@ -203,16 +202,16 @@ namespace {
 			}
 			// Determine if a new state should be entered.
 			if (sc.state == SCE_EUPHORIA_DEFAULT) {
-				if (isdigit(sc.ch)) { //|| (sc.ch == '.' && isdigit(sc.chNext))) {
+				if (IsADigit(sc.ch)) { //|| (sc.ch == '.' && IsADigit(sc.chNext))) {
 					sc.SetState(SCE_EUPHORIA_NUMBER);
 				}
-				else if (sc.ch == '.' && !isalpha(sc.chPrev) && sc.chPrev != '.' && isdigit(sc.chNext)) {
+				else if (sc.ch == '.' && !IsUpperOrLowerCase(sc.chPrev) && sc.chPrev != '.' && IsADigit(sc.chNext)) {
 					sc.SetState(SCE_EUPHORIA_NUMBER);
 				}
-				else if ((sc.ch == '+' || sc.ch == '-') && sc.chPrev == 'e' && isdigit(sc.chNext)) {
+				else if ((sc.ch == '+' || sc.ch == '-') && sc.chPrev == 'e' && IsADigit(sc.chNext)) {
 					sc.SetState(SCE_EUPHORIA_NUMBER);
 				}
-				else if (isalpha(sc.ch)) {
+				else if (IsUpperOrLowerCase(sc.ch)) {
 					sc.SetState(SCE_EUPHORIA_IDENTIFIER);
 				}
 				else if (sc.ch == '\"') {

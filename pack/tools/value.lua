@@ -44,7 +44,7 @@ local value = props['CurrentSelection']
 if value == '' then value = props['CurrentWord'] end
 local res = get_global(value) or props[value:trim()]
 local res_type = type(res)
-if res_type == 'number' or res_type == 'boolean' or res_type == 'function'then
+if res_type == 'number' or res_type == 'boolean' or res_type == 'function' then
 	print(res)
 elseif res_type == 'string' then
 	if res=='' then

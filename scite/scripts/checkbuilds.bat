@@ -166,9 +166,9 @@ mingw32-make CLANG=1 "SANITIZE=" -j%THREADS%
 @popd
 @rem
 rem ************************************************************
-rem Target 10: qt with msvc
+rem Target 10: qt with mingw
 @call scite\scripts\clearboth
-@set QBIN=C:\Qt\5.14.2\msvc2017_64\bin
+@set QBIN=D:\Qt\6.10.2\mingw_64\bin
 @pushd scintilla\qt\ScintillaEditBase
 %QBIN%\qmake
 nmake
@@ -176,7 +176,7 @@ nmake distclean
 @if ERRORLEVEL 2 goto ERROR
 @popd
 @pushd scintilla\qt\ScintillaEdit
-pyw WidgetGen.py
+py WidgetGen.py
 %QBIN%\qmake
 nmake
 nmake distclean
@@ -192,9 +192,9 @@ cppcheck -j %THREADS% --std=c++20 --enable=all --suppressions-list=scite/cppchec
 @rem
 rem ************************************************************
 rem Target 12: header order check
-pyw scintilla\scripts\HeaderCheck.py scintilla\scripts\HeaderOrder.txt
-pyw scintilla\scripts\HeaderCheck.py lexilla\scripts\HeaderOrder.txt
-pyw scintilla\scripts\HeaderCheck.py scite\scripts\HeaderOrder.txt
+py scintilla\scripts\HeaderCheck.py scintilla\scripts\HeaderOrder.txt
+py scintilla\scripts\HeaderCheck.py lexilla\scripts\HeaderOrder.txt
+py scintilla\scripts\HeaderCheck.py scite\scripts\HeaderOrder.txt
 @rem
 rem Finished
 @call scite\scripts\clearboth

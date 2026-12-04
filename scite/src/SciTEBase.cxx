@@ -70,9 +70,6 @@ constexpr int minimumSplit = 20;
 constexpr int baseSplitHorizontal = 300;
 constexpr int baseSplitVertical = 100;
 
-#ifdef RB_OMC
-constexpr int max_extension_recursive_call = 100; //!-add-[OnMenuCommand]
-#endif // RB_OMC
 }
 
 Searcher::Searcher() {
@@ -2093,15 +2090,23 @@ void SciTEBase::ContinueCallTip() {
 	if ((startHighlight < functionDefinition.length()) && Contains(calltipParametersSeparators, functionDefinition[startHighlight]))
 		startHighlight++;
 	size_t endHighlight = startHighlight;
-	
+
 #ifdef RB_BTCT3
 	const std::string hlend = calltipParametersEnd + "[=]"; //+
-	while ((endHighlight < functionDefinition.length()) && !Contains(calltipParametersSeparators, functionDefinition[endHighlight]) && !Contains(hlend, functionDefinition[endHighlight]))
+	int internal_brace = 0;
+	while ((endHighlight < functionDefinition.length()) 
+		&& !((internal_brace==0) && Contains(calltipParametersSeparators, functionDefinition[endHighlight]))
+		&& !((internal_brace == 0) && Contains(hlend, functionDefinition[endHighlight])))
+	{
+		if (functionDefinition[endHighlight] == '(') internal_brace++;
+		if (functionDefinition[endHighlight] == ')') internal_brace--;
+		endHighlight++;
+	}
 #else
 	while ((endHighlight < functionDefinition.length()) && !Contains(calltipParametersSeparators, functionDefinition[endHighlight]) && !Contains(calltipParametersEnd, functionDefinition[endHighlight]))
+		endHighlight++;
 #endif // RB_BTCT3
 
-		endHighlight++;
 	if (callTipUseEscapes) {
 		const std::string sPreHighlight = UnSlashString(functionDefinition.substr(0, startHighlight));
 		const size_t unslashedStartHighlight = sPreHighlight.length();
@@ -3453,6 +3458,7 @@ void SciTEBase::SetLineNumberWidth() {
 void SciTEBase::MenuCommand(int cmdID, int source) {
 #ifdef RB_OMC
 	//!-start-[OnMenuCommand]
+	constexpr int max_extension_recursive_call = 100;
 	if (extender && OnMenuCommandCallsCount < max_extension_recursive_call) {
 		OnMenuCommandCallsCount++;
 		bool result = extender->OnMenuCommand(cmdID, source);
@@ -4823,11 +4829,17 @@ void SciTEBase::CheckMenus() {
 			extender->OnLanguage(language.c_str());
 		}
 	}
-	for (int item = 0; item < languageMenu.size(); item++) {
-		std::string fn = "x." + languageMenu[item].extension;
+	//for (size_t item = 0; item < languageMenu.size(); item++) {
+	//	std::string fn = "x." + languageMenu[item].extension;
+	//	bool status = language == props.GetNewExpandString("lexer.", fn);
+	//	CheckAMenuItem(static_cast<int>(IDM_LANGUAGE + item), status);
+	//}
+	int item_idx = IDM_LANGUAGE;
+	std::ranges::for_each(languageMenu, [&](const auto& item) {
+		std::string fn = "x." + item.extension;
 		bool status = language == props.GetNewExpandString("lexer.", fn);
-		CheckAMenuItem(IDM_LANGUAGE + item, status);
-	}
+		CheckAMenuItem(item_idx++, status);
+		});
 	//!-end-[LangMenuChecker]
 #endif // RB_LangMenuChecker
 }
@@ -5026,7 +5038,6 @@ void SciTEBase::GenerateMenu(std::vector<MenuEx>& subMenu, const char*& userCont
 {
 	static constexpr std::string_view svPopupBegin = "POPUPBEGIN";
 	static constexpr std::string_view svPopupEnd = "POPUPEND";
-	size_t radio_begin{};
 	while (userContextItem < endDefinition) {
 		//const char* caption = userContextItem;
 		std::string_view caption = userContextItem;
@@ -5037,7 +5048,6 @@ void SciTEBase::GenerateMenu(std::vector<MenuEx>& subMenu, const char*& userCont
 				item++;
 				MenuEx& mnu = subMenu.emplace_back();
 				mnu.CreatePopUp();
-				radio_begin = subMenu.size();
 				subMenu[parent].AddSubMenu(localiser.Text(caption), mnu);
 				GenerateMenu(subMenu, userContextItem, endDefinition, item, isAdded, item);
 			}
@@ -5617,7 +5627,7 @@ bool SciTEBase::ProcessCommandLine(const std::vector<GUI::gui_string> &args, int
 			arg.remove_prefix(1);
 			if (arg.empty() || arg == GUI_TEXT("-")) {
 				if (phase == 1) {
-					OpenFromStdin(arg[0] == '-');
+					OpenFromStdin(!arg.empty());
 				}
 			} else if (arg.starts_with(GUI_TEXT("@"))) {
 				if (phase == 1) {

@@ -1,6 +1,29 @@
-#pragma once
+﻿#pragma once
 
 class twBitMap;
+
+/*enum { NORMAL, BOLD = 2, ITALIC = 4 };
+
+class TFont
+{
+	HFONT m_hand{};
+	LOGFONT* m_pfont;
+public:
+	TFont();
+	~TFont();
+	TFont& operator= (const TFont& f) = delete;
+	TFont& operator= (TFont&& f) = delete;
+	TFont(const TFont&) = delete;
+	TFont(TFont&&) = delete;
+	HFONT handle() const noexcept { return m_hand; }
+	void create();
+	void destroy();
+	void  set(const wchar_t* name, int sz, int ftype = NORMAL);
+	void  set_name(const wchar_t* name);
+	void  set_size(int pts);
+	void  set_bold();
+	void  set_italic();
+};*/
 
 ///// Wrapping up the Windows Device Context
 class TDC
@@ -33,6 +56,7 @@ public:
 	void set_text_align(int flags);
 	SIZE get_text_extent(const wchar_t* text);
 	void draw_text(const wchar_t* msg, int x = 0, int y = 0) const;
+	void set_bkmode(bool opaque) const;
 	void move_to(int x, int y) const;
 	void line_to(int x, int y) const;
 	void rectangle(const Rect& rt) const;
@@ -54,4 +78,5 @@ private:
 	HPEN m_pen{};
 	HBRUSH m_brush{};
 	TWin* m_twin{};
+	//TFont* m_font{};
 };

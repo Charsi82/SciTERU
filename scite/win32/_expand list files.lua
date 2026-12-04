@@ -2,7 +2,7 @@
 Copy makefile for building with gcc(mingw32-make)
 
 Find file '*.vcxproj' in current folder.
-Create backup *.vcxproj as *_bak.vcxproj.
+Create backup SciTE.vcxproj as *SciTE.vcxproj.bak.
 Expand 
     <ClCompile Include="..\..\lexilla\lexers\*.cxx" />
 as list files
@@ -52,23 +52,24 @@ local path = cur_path..project_name
 --------------------------------
 local dir = path:match".+\\"
 local res = {}
-local f = io.open(path)
+do
+local f<close> = io.open(path)
 
 --create backup
 print("create backup...")
-local path_back = path:gsub("%.vcx","_bak%1",1)
-local fb = io.open(path_back,"wb")
+local path_back = path .. ".bak"
+local fb<close> = io.open(path_back, "wb")
 fb:write(f:read("*a"))
-fb:close() -- close write
-f:close() -- close read
+end
 print("create backup done...")
 
 function reduce_dir(s)
 	if not s:find("%.%.\\") then return s end
-	return reduce_dir(s:gsub("[^\\]-\\%.%.\\",""))
+	return reduce_dir(s:gsub("[^\\]-\\%.%.\\", ""))
 end
 
-fb = io.open(path_back) -- read
+do
+local fb<close> = io.open(path_back) -- read
 for line in fb:lines() do
 	if not line:find("%<%!%-%-") and line:find("%*%.") then
 		table.insert(res,"<!--" .. line .. "-->")
@@ -80,7 +81,7 @@ for line in fb:lines() do
 		-- print("subline = ", subline)
 		local fmask = shell.findfiles( mask ) or {}
 		for k, fn in ipairs(fmask) do
-			local str = '"'..subline:gsub("%*%..+$",fn.name,1)..'"'
+			local str = '"'..subline:gsub("%*%..+$", fn.name, 1)..'"'
 			str = line:gsub("\"(.+)\"", str)
 			-- print(str)
 			table.insert(res, str)
@@ -89,7 +90,7 @@ for line in fb:lines() do
 		table.insert(res, line)
 	end
 end
-fb:close() -- close read
+end
 
 print("saving result...")
 local text = table.concat(res,"\n"):gsub("<PropertyGroup Label=\"Globals\">","%1\r\n    <ProjectName>SciTE</ProjectName>"):gsub(
@@ -112,8 +113,8 @@ local text = table.concat(res,"\n"):gsub("<PropertyGroup Label=\"Globals\">","%1
       <Command>copy "$(TargetPath)" "$(SolutionDir)../../pack\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>]], 1)]=]
-f = io.open(path,"wb")
+do
+local f<close> = io.open(path, "wb")
 f:write(text)
-f:close()
-
+end
 print("done.")

@@ -16,7 +16,7 @@ SCINTILLA_INCLUDE = ../scintilla/include
 RB_INCLUDE = ../scite/src
 INCLUDES =-I include -I lexlib -I $(SCINTILLA_INCLUDE) -I $(RB_INCLUDE)
 
-SRCDIRS :=lexers lexlib access
+SRCDIRS := lexers lexlib access src
 SRCS := $(foreach dir,$(SRCDIRS), $(wildcard $(dir)/*.cxx))
 OBJS := $(addprefix $(OUTDIR)/,$(notdir $(SRCS:.cxx=.o)))
 

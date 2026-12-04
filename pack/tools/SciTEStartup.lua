@@ -4,7 +4,6 @@
 
 ----[[ C O M M O N ]]-------------------------------------------------------
 do
-
 local tm = os.clock()
 -- Подключение файла с общими функциями, использующимися во многих скриптах
 dofile (props["SciteDefaultHome"].."\\tools\\COMMON.lua") 
@@ -135,6 +134,9 @@ dofile (props["SciteDefaultHome"].."\\tools\\CIViewer\\CIViewer.lua")
 
 -- Вставка спецсимволов (©,®,§,±,…) из раскрывающегося списка (для HTML вставляются их обозначения)
 -- dofile (props["SciteDefaultHome"].."\\tools\\InsertSpecialChar.lua") 
+
+-- запускает диалог выбора цвета при дв. клике с шифтом по выдлению вида '#FFFFFF'
+dofile (props["SciteDefaultHome"].."\\tools\\PropsColor.lua")
 
 ----[[ Н А С Т Р О Й К И   И Н Т Е Р Ф Е Й С А ]]-----------------------------
 

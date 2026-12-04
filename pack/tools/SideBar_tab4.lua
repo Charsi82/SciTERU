@@ -69,6 +69,41 @@ local style_base = {
 		if self.data[k] then
 			self.data[k] = nil
 		end
+	end,
+	default = function(self, k)
+		if k=='fore' then
+			self.data['fore']="#000000"
+		end
+		if k=='back' then
+			self.data['back']="#FFFFFF"
+		end
+		if k=='eolfilled' then
+			self.data['eolfilled']=false
+		end
+		if k=='underlined' then
+			self.data['underlined']=false
+		end
+		if k=='case' then
+			self.data['case']='m'
+		end
+		if k=='visible' then
+			self.data['visible']=true
+		end
+		if k=='changeable' then
+			self.data['changeable']=true
+		end
+		if k=='hotspot' then
+			self.data['hotspot']=false
+		end
+		if k=='bold' then
+			self.data['bold']=false
+		end
+		if k=='italics' then
+			self.data['italics']=false
+		end
+		if k=='size' then
+			self.data['size']=10
+		end
 	end
 }
 
@@ -118,10 +153,10 @@ return function(tabs, panel_width, colorback, colorfore)
 	local on_scroll_handler = {}
 	-------------------
 	do
-		local label_props = tab4:add_label(gui.SS.LEFT)
+		local label_props = tab4:add_label(gui.text_align.LEFT)
 		label_props:position(20, 98)
 		
-		local cbbox = tab4:add_combobox(gui.CBS.DROPDOWNLIST + gui.CBS.AUTOHSCROLL)
+		local cbbox = tab4:add_combobox(gui.style_combobox.DROPDOWNLIST + gui.style_combobox.AUTOHSCROLL)
 		local ComboBoxLexers_ID = cbbox:get_ctrl_id()
 		cbbox:position(65, 67)
 		cbbox:size(120, 20)
@@ -130,7 +165,7 @@ return function(tabs, panel_width, colorback, colorfore)
 		props['menu.language']:gsub("([^|]*)|([^|]*)|([^|]*)|",
 			function(caption,ext,hotkey) lexers[#lexers+1]= lexers_names[ext] or ('none:'..ext) end)
 		for i = 1, #lexers do cbbox:cb_append(lexers[i]) end
-		local curr_lexer_idx = #lexers-2 --31
+		local curr_lexer_idx = #lexers-4
 		local curr_style_idx = 3
 		local curr_style = style_func()
 		
@@ -197,7 +232,7 @@ return function(tabs, panel_width, colorback, colorfore)
 			UpdateProps()
 		end
 		
-		local editbox = tab4:add_editbox("0", gui.ECS.CENTER + gui.ECS.NOHIDESEL)
+		local editbox = tab4:add_editbox("0", gui.style_editbox.CENTER + gui.style_editbox.NOHIDESEL)
 		editbox:position(230, 68)
 		editbox:size(40, 20)
 		
@@ -249,7 +284,7 @@ return function(tabs, panel_width, colorback, colorfore)
 			trbar_BG:set_pos(backG)
 			trbar_BB:set_pos(backB)
 		end
-		local updown = tab4:add_updown(editbox, gui.UDS.ALIGNRIGHT + gui.UDS.AUTOBUDDY) -- buddy, style
+		local updown = tab4:add_updown(editbox, gui.style_updown.ALIGNRIGHT + gui.style_updown.AUTOBUDDY) -- buddy, style
 		updown:set_range(0, 100)
 		updown:set_current(curr_style_idx)
 		updown:on_updown(function(pos, delta) 
@@ -264,10 +299,10 @@ return function(tabs, panel_width, colorback, colorfore)
 			end
 		end
 		
-		local label_style = tab4:add_label(0, "Стиль:")
+		local label_style = tab4:add_label(0, L"Style:")
 		label_style:position(195, 70)
 		
-		local label_style = tab4:add_label(0, "Лексер:")
+		local label_style = tab4:add_label(0, L"Lexer:")
 		label_style:position(20, 70)
 		
 		tab4:add_label(0, "R:"):position(20, 150)
@@ -278,7 +313,7 @@ return function(tabs, panel_width, colorback, colorfore)
 		tab4:add_label(0, "B:"):position(20, 290)
 		
 		-- fore color trackbars
-		local trackbar_style = gui.TBS.ENABLESELRANGE + gui.TBS.REVERSED
+		local trackbar_style = gui.style_trackbar.ENABLESELRANGE + gui.style_trackbar.REVERSED
 		trbar_FR = tab4:add_trackbar(trackbar_style) -- style
 		trbar_FR:position(30, 150)
 		trbar_FR:size(240, 16)
@@ -343,11 +378,11 @@ return function(tabs, panel_width, colorback, colorfore)
 		end
 	end
 	-------------------
-	local tree_style = gui.TVS.HASBUTTONS + gui.TVS.HASLINES + gui.TVS.LINESATROOT + gui.TVS.EDITLABELS
+	local tree_style = gui.style_tree.HASBUTTONS + gui.style_tree.HASLINES + gui.style_tree.LINESATROOT + gui.style_tree.EDITLABELS
 	local tree = tab4:add_tree(tree_style)
 	do
 		if colorback then tree:tree_set_colour(colorfore, colorback) end
-		-- tab4:add(tree, "none")
+
 		tree:position(550, 5)
 		tree:size(170, 378)
 		-- local itm1 = tree:add_item("item1", nil, 1) -- ("caption" [, parent_item = root][, icon_idx=-1][, sel_icon_idx=-1][, data=nil])
@@ -435,7 +470,7 @@ tree:add_item("qwerty3", nil, 1)]]
 
 	local btn2 = tab4:add_button("btn2")
 	local Button2_ID = btn2:get_ctrl_id()
-	-- tab4:add(btn2, "none")
+
 	btn2:position(290 + 10 + btn:size(), 260)
 	btn2:size(40, 30)
 	tab4:set_tiptext(Button2_ID, "кнопка с текстом")
@@ -446,7 +481,7 @@ tree:add_item("qwerty3", nil, 1)]]
 
 	local btn9 = tab4:add_button("btn9")
 	local Button9_ID = btn9:get_ctrl_id()
-	-- tab4:add(btn9, "none")
+
 	btn9:position(btn2:position() + 10 + btn2:size(), 260)
 	btn9:size(40, 30)
 	btn9:set_icon([[toolbar\cool.dll]], 59)
@@ -521,11 +556,11 @@ right  2
 ]]
 
 	------- label icon -------
-	label_icon = tab4:add_label(gui.SS.ICON)
+	label_icon = tab4:add_label(gui.style_label.ICON)
 	label_icon:position(290, 155)
 	label_icon:set_icon([[toolbar\cool.dll]], 25)
 	--------------------------
-	label_text = tab4:add_label(gui.TA.UPDATECP + gui.SS.SUNKEN, "StaticText")
+	label_text = tab4:add_label(gui.text_align.UPDATECP + gui.style_label.SUNKEN, "StaticText")
 	label_text:position(290 + 5 + label_icon:size(), 155)
 	
 	------- TrackBar -------
@@ -546,7 +581,7 @@ right  2
 #define TBS_REVERSED            0x0200
 #define TBS_DOWNISLEFT          0x0400
 ]]
-	trbar1 = tab4:add_trackbar(gui.TBS.ENABLESELRANGE + gui.TBS.REVERSED) -- style
+	trbar1 = tab4:add_trackbar(gui.style_trackbar.ENABLESELRANGE + gui.style_trackbar.REVERSED) -- style
 	trbar1:position(290, 230)
 	trbar1:size(250, 20)
 	-- trbar1:size(20, 250) -- vert
@@ -579,19 +614,19 @@ trbar1:sel_clear() -- clear selection
 #define CBS_LOWERCASE         0x4000L
 ]]
 	-----------------------------------
-	local cbbox = tab4:add_combobox(gui.CBS.SIMPLE + gui.CBS.AUTOHSCROLL)
+	local cbbox = tab4:add_combobox(gui.style_combobox.SIMPLE + gui.style_combobox.AUTOHSCROLL)
 	cbbox:position(290, 5)
 	cbbox:size(250, 85)
 	for i = 1, 10 do cbbox:cb_append("text1_" .. i) end
 	cbbox:cb_setcursel(1)
 	-----------------------------------
-	local cbbox = tab4:add_combobox(gui.CBS.DROPDOWN + gui.CBS.AUTOHSCROLL)
+	local cbbox = tab4:add_combobox(gui.style_combobox.DROPDOWN + gui.style_combobox.AUTOHSCROLL)
 	cbbox:position(290, 90)
 	cbbox:size(250, 20)
 	for i = 1, 10 do cbbox:cb_append("text2_" .. i) end
 	cbbox:cb_setcursel(2)
 	------------------------------------
-	local cbbox = tab4:add_combobox(gui.CBS.DROPDOWNLIST + gui.CBS.AUTOHSCROLL)
+	local cbbox = tab4:add_combobox(gui.style_combobox.DROPDOWNLIST + gui.style_combobox.AUTOHSCROLL)
 	local ComboBox_ID = cbbox:get_ctrl_id()
 	cbbox:position(290, 120)
 	cbbox:size(250, 20)
@@ -652,7 +687,7 @@ trbar1:sel_clear() -- clear selection
 #define ES_WANTRETURN       0x1000L
 #define ES_NUMBER           0x2000L
 ]]
-	local editbox = tab4:add_editbox("7", gui.ECS.CENTER + gui.ECS.NOHIDESEL) -- caption, style
+	local editbox = tab4:add_editbox("7", gui.style_editbox.CENTER + gui.style_editbox.NOHIDESEL) -- caption, style
 	editbox:position(480, 155)
 	editbox:size(60, 20)
 
@@ -726,7 +761,7 @@ trbar1:sel_clear() -- clear selection
 
 	-------- label with timer --------
 
-	label_timer = tab4:add_label(gui.TA.UPDATECP + gui.SS.SUNKEN, os.date("%x %H:%M:%S"))
+	label_timer = tab4:add_label(gui.text_align.UPDATECP + gui.style_label.SUNKEN, os.date("%x %H:%M:%S"))
 	-- grbox:center_h(label_timer)
 	label_timer:position(26, 31)
 	-- print(label_timer:size())
@@ -853,7 +888,7 @@ trbar1:sel_clear() -- clear selection
 	end
 	
 	---------------------------------
-	tab4:on_paint(function(a)
+	tab4:on_paint(function(tdc)
 --[[
 #define PS_SOLID            0
 #define PS_DASH             1       /* -------  */
@@ -866,90 +901,61 @@ trbar1:sel_clear() -- clear selection
 #define PS_ALTERNATE        8
 #define PS_STYLE_MASK       0x0000000F
 ]]
-		a:solid_brush("#6AFF55")
-		a:set_pen("#FF0022", 1, 2) -- color, opt_width[0], opt_style[PS_SOLID]
-		a:rectangle(20, 490, 120, 515)
+		tdc:solid_brush("#6AFF55")
+		tdc:set_pen("#FF0022", 1, gui.style_pen.DOT) -- color, opt_width[0], opt_style[PS_SOLID]
+		tdc:rectangle(20, 490, 120, 515)
 
 		-- draw lines
 		-- a:xor_pen(true)
-		a:set_pen("#008000", 0)
-		a:move_to(125, 492)
-		a:line_to(240, 492)
+		tdc:set_pen("#008000", 0)
+		tdc:move_to(125, 492)
+		tdc:line_to(240, 492)
 		-- a:xor_pen(false)
 
-		a:set_pen("#008000", 0, 1) -- DASH
-		a:draw_line(125, 497, 240, 497) -- same as  a:move_to(125,497) a:line_to(240,497)
+		tdc:set_pen("#008000", 0, gui.style_pen.DASH)
+		tdc:draw_line(125, 497, 240, 497) -- same as  a:move_to(125,497) a:line_to(240,497)
 
-		a:set_pen("#008000", 0, 2) -- DOT
-		a:draw_line(125, 502, 240, 502)
+		tdc:set_pen("#008000", 0, gui.style_pen.DOT)
+		tdc:draw_line(125, 502, 240, 502)
 
-		a:set_pen("#008000", 0, 3) -- PS_DASHDOT
-		a:draw_line(125, 507, 240, 507)
+		tdc:set_pen("#008000", 0, gui.style_pen.DASHDOT)
+		tdc:draw_line(125, 507, 240, 507)
 
-		a:set_pen("#008000", 0, 4) -- PS_DASHDOTDOT
-		a:draw_line(125, 512, 240, 512)
+		tdc:set_pen("#008000", 0, gui.style_pen.DASHDOTDOT)
+		tdc:draw_line(125, 512, 240, 512)
 
-		--[[
-        #define WHITE_BRUSH         0
-#define LTGRAY_BRUSH        1
-#define GRAY_BRUSH          2
-#define DKGRAY_BRUSH        3
-#define BLACK_BRUSH         4
-#define NULL_BRUSH          5
-#define HOLLOW_BRUSH        NULL_BRUSH
-#define WHITE_PEN           6
-#define BLACK_PEN           7
-#define NULL_PEN            8
-#define OEM_FIXED_FONT      10
-#define ANSI_FIXED_FONT     11
-#define ANSI_VAR_FONT       12
-#define SYSTEM_FONT         13
-#define DEVICE_DEFAULT_FONT 14
-#define DEFAULT_PALETTE     15
-#define SYSTEM_FIXED_FONT   16
-]]
 		local function points(pos_y)
 		-- x0, y0, x1, y1, ...
 		return 120, pos_y+410, 185, pos_y+480, 230, pos_y+430, 280, pos_y+450
 		end
-		a:select_stock(7)
-		a:polyline(points(0))
+		tdc:select_stock(7)
+		tdc:polyline(points(0))
 
-		a:reset_pen()
-		a:polybezier(points(0))
+		tdc:reset_pen()
+		tdc:polybezier(points(0))
 
-		--[[
-#define TA_LEFT                      0
-#define TA_RIGHT                     2
-#define TA_CENTER                    6
+		-- tdc:text_align(gui.text_align.UPDATECP)
+		tdc:color_back("#343CCB")
+		tdc:color_text("#6AFF55")
+		tdc:draw_text('SciTE', 50, 494)
 
-#define TA_TOP                       0
-#define TA_BOTTOM                    8
-#define TA_BASELINE                  24
-]]
-		-- a:text_align(0)
-		a:color_back("#FFFFFF")
-		a:color_text("#0055FF")
-		a:draw_text('SciTE', 50, 494)
-
-		a:solid_brush("#7365EF")
-		a:select_stock(7) -- black pen
-		a:rectangle(20, 525, 120, 550)
+		tdc:solid_brush("#7365EF")
+		tdc:select_stock(7) -- black pen
+		tdc:rectangle(20, 525, 120, 550)
 		
-		a:solid_brush("#EFEC65")
-		a:ellipse(130, 525, 230, 550)
+		tdc:solid_brush("#EFEC65")
+		tdc:ellipse(130, 525, 230, 550)
 		
-		a:solid_brush("#CF6BE9")
-		a:round_rect(130, 555, 230, 590, 30, 20)
+		tdc:solid_brush("#CF6BE9")
+		tdc:round_rect(130, 555, 230, 590, 30, 20)
 		
-		a:solid_brush("#6AFF55")
-		a:chord(
+		tdc:solid_brush("#6AFF55")
+		tdc:chord(
 		130, 555, 230, 590,
-		130, 580,
-		230, 580
+		130, 580, 230, 580
 		)
 		
-		a:polygone(points(200))
+		tdc:polygone(points(200))
 		
 --[[
 #define HS_HORIZONTAL       0       /* ----- */
@@ -959,19 +965,8 @@ trbar1:sel_clear() -- clear selection
 #define HS_CROSS            4       /* +++++ */
 #define HS_DIAGCROSS        5       /* xxxxx */
 ]]
-		a:hatch_brush("#E90A0A", 5)
-		a:rectangle(20, 555, 120, 590)
-		--[[        math.randomseed(os.time())
-        local tw, th = tab4:size()
-        local cnt = tw*th/100
-        if cnt > 1000 then cnt = 1000 end
-        local math_random = math.random
-		for i=1,cnt do
-			local x = math_random(tw)
-			local y = math_random(th)
-			a:set_pixel(x,y)
-		end]]
-
+		tdc:hatch_brush("#E90A0A", gui.style_hatch.DIAGCROSS)
+		tdc:rectangle(20, 555, 120, 590)
 	end)
 
 	tab4:on_scroll(function(id, pos)

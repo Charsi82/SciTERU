@@ -381,10 +381,9 @@ public:
 	void Creation();
 	LRESULT KeyDown(WPARAM wParam);
 	LRESULT KeyUp(WPARAM wParam);
-
 #ifndef RB_ExtContextMenu
 	//!-remove-[ExtendedContextMenu]
-	void AddToPopUp(const char *label, int cmd = 0, bool enabled = true) override;
+	void AddToPopUp(const char *label, int cmd=0, bool enabled=true) override;
 #endif // RB_ExtContextMenu
 
 	LRESULT ContextMenuMessage(UINT iMessage, WPARAM wParam, LPARAM lParam);

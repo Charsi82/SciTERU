@@ -1,4 +1,4 @@
-// TNotifyWin implementation
+п»ї// TNotifyWin implementation
 #include <Windows.h>
 #include <commctrl.h>
 #include <Uxtheme.h> // SetWindowTheme
@@ -16,6 +16,7 @@
 #include "twl_listview.hpp"
 #include "twl_treeview.hpp"
 #include "utf.h"
+#include "log.hpp"
 
 /////////////////////
 // utils
@@ -23,14 +24,6 @@ extern HINSTANCE hInst;
 
 namespace
 {
-	//struct id_generator
-	//{
-	//	static int next() { return _id++; }
-	//	static int _id;
-	//};
-
-	//int id_generator::_id{ 445560 };
-
 	HWND create_common_control(TEventWindow* form, const wchar_t* winclass, DWORD style, int height = -1, DWORD exStyle = 0)
 	{
 		int w = CW_USEDEFAULT, h = CW_USEDEFAULT;
@@ -151,7 +144,7 @@ void TMemo::undo()
 
 int TMemo::text_size()
 {
-	return send_msg(WM_GETTEXTLENGTH);
+	return (int)send_msg(WM_GETTEXTLENGTH);
 }
 
 void TMemo::replace_selection(const wchar_t* str)
@@ -171,24 +164,24 @@ void TMemo::modified(bool yesno)
 
 int TMemo::line_count()
 {
-	return send_msg(EM_GETLINECOUNT);
+	return (int)send_msg(EM_GETLINECOUNT);
 }
 
 int TMemo::line_offset(int line)
 {
-	return send_msg(EM_LINEINDEX, line);
+	return (int)send_msg(EM_LINEINDEX, line);
 }
 
 int TMemo::line_size(int line)
 {
-	return send_msg(EM_LINELENGTH, line);
+	return (int)send_msg(EM_LINELENGTH, line);
 }
 
 int TMemo::get_line_text(int line, char* buff, int sz)
 {
 	size_t len = send_msg(EM_GETLINE, line, (LPARAM)buff);
 	buff[len] = '\0';
-	return len;
+	return (int)len;
 }
 
 void TMemo::get_selection(int& start, int& finish)
@@ -218,7 +211,7 @@ void TMemo::scroll_line(int line)
 
 int TMemo::line_from_pos(int pos)
 {
-	return send_msg(EM_LINEFROMCHAR, pos, 0);
+	return (int)send_msg(EM_LINEFROMCHAR, pos, 0);
 }
 
 void TMemo::scroll_caret()
@@ -333,22 +326,30 @@ int TMemo::handle_notify(void* p)
 
 ///////////////////////
 // TTabControl
-TTabControl::TTabControl(TEventWindow* form) :TNotifyWin(form), m_index(0), m_last_selected_idx(0)
+TTabControl::TTabControl(TEventWindow* form) :TNotifyWin(form)
 {
 	// Create the tab control.
 	set(create_common_control(form, WC_TABCONTROL, 0, 25));
 	send_msg(WM_SETFONT, (WPARAM)::GetStockObject(DEFAULT_GUI_FONT), (LPARAM)TRUE);
 }
+//#include <format>
+void TTabControl::destroy_panels()
+{
+	//log_add(std::format("last_selected={}", m_last_selected_idx).c_str());
+	for (size_t idx = 0; idx < panels.size(); idx++)
+	{
+		if (idx != m_last_selected_idx) delete panels[idx];
+	}
+	panels.clear();
+	//log_add(std::format("panels destroyed").c_str());
+}
 
 TTabControl::~TTabControl()
 {
-	for (int idx = 0; idx < m_index; ++idx)
-		if (idx != m_last_selected_idx)
-			if (TWin* p = panels[idx]) delete p;
-	panels.clear();
+	destroy_panels();
 }
 
-void TTabControl::add(wchar_t* caption, TWin* data, int image_idx /*= -1*/)
+void TTabControl::add_tab(wchar_t* caption, TWin* data, int image_idx /*= -1*/)
 {
 	TCITEM item{};
 	item.mask = TCIF_TEXT | TCIF_PARAM;
@@ -360,10 +361,10 @@ void TTabControl::add(wchar_t* caption, TWin* data, int image_idx /*= -1*/)
 		item.iImage = image_idx;
 	}
 	panels.push_back(data);
-	send_msg(TCM_INSERTITEM, m_index++, (LPARAM)&item);
+	send_msg(TCM_INSERTITEM, panels.size(), (LPARAM)&item);
 }
 
-void* TTabControl::get_data(int idx)
+TWin* TTabControl::get_data(int idx)
 {
 	if (idx == -1) idx = selected();
 	//TCITEM item{};
@@ -374,28 +375,26 @@ void* TTabControl::get_data(int idx)
 	return panels[idx];
 }
 
-void TTabControl::remove(int idx /*= -1*/)
+void TTabControl::remove_tab(int idx /*= -1*/)
 {
 	if (idx == -1)
 	{
 		TabCtrl_DeleteAllItems(handle());
-		m_last_selected_idx = m_index = 0;
-		for (TWin*& p : panels)
-			delete p;
-		panels.clear();
+		destroy_panels();
+		m_last_selected_idx = 0;
 	}
-	else
+	else if(idx < panels.size())
 	{
 		TabCtrl_DeleteItem(handle(), idx);
 		delete panels[idx];
-		panels.erase(std::remove(panels.begin(), panels.end(), panels[idx]));
+		std::erase(panels, panels[idx]);
 		if (m_last_selected_idx && (idx <= m_last_selected_idx)) m_last_selected_idx--;
 	}
 }
 
 int TTabControl::getRowCount() const
 {
-	return send_msg(TCM_GETROWCOUNT);
+	return (int)send_msg(TCM_GETROWCOUNT);
 }
 
 void TTabControl::selected(int idx)
@@ -410,7 +409,7 @@ void TTabControl::selected(int idx)
 
 int TTabControl::selected()
 {
-	return m_last_selected_idx = send_msg(TCM_GETCURSEL);
+	return m_last_selected_idx = (int)send_msg(TCM_GETCURSEL);
 }
 
 int TTabControl::fixedwidth()
@@ -418,9 +417,20 @@ int TTabControl::fixedwidth()
 	return (get_style() & TCS_FIXEDWIDTH) ? 1 : 0;
 }
 
+void TTabControl::tab_style(LONG_PTR flag, bool set)
+{
+	LONG_PTR style = get_style();
+	if (set)
+		style |= flag;
+	else
+		style &= ~flag;
+	set_style(style);
+	invalidate();
+}
+
 void TTabControl::fixedwidth(int flag)
 {
-	DWORD style = get_style();
+	LONG_PTR style = get_style();
 	if (flag)
 		style |= TCS_FIXEDWIDTH;
 	else
@@ -431,6 +441,14 @@ void TTabControl::fixedwidth(int flag)
 void TTabControl::set_item_size(int w, int h)
 {
 	send_msg(TCM_SETITEMSIZE, 0, MAKELPARAM(w, h));
+}
+
+void TTabControl::getRect(Rect& r) const
+{
+	send_msg(WM_SIZE);
+	int rows = getRowCount();
+	if (rows < 2) return;
+	r.bottom = 25 * rows;
 }
 
 int TTabControl::handle_notify(void* p)
@@ -488,13 +506,13 @@ void TListView::set_image_list(bool iconSize, HIMAGELIST hImageList)
 	send_msg(LVM_SETIMAGELIST, iconSize ? LVSIL_SMALL : LVSIL_NORMAL, (LPARAM)hImageList);
 }
 
-void TListView::add_column(const wchar_t* label, int width)
+void TListView::add_column(wchar_t* label, int width)
 {
 	LVCOLUMN lvc{};
 	lvc.mask = LVCF_FMT | LVCF_WIDTH | LVCF_TEXT | LVCF_SUBITEM;
 	lvc.fmt = LVCFMT_LEFT;   // left-align, by default
 	lvc.cx = width;
-	lvc.pszText = const_cast<wchar_t*>(label);
+	lvc.pszText = label;
 	lvc.iSubItem = m_last_col;
 
 	ListView_InsertColumn(handle(), m_last_col, &lvc);
@@ -519,7 +537,7 @@ void TListView::set_theme(bool explorer)
 	set_explorer(handle(), explorer);
 }
 
-unsigned int TListView::columns() const
+int TListView::columns() const
 {
 	return m_last_col;
 }
@@ -593,32 +611,32 @@ void TListView::get_item_text(int i, wchar_t* buff, int buffsize)
 
 int TListView::get_item_data(int i)
 {
-	LVITEM lvi;
+	LVITEM lvi{};
 	lvi.mask = LVIF_PARAM;
 	lvi.iItem = i;
 	lvi.iSubItem = 0;
 	ListView_GetItem(handle(), &lvi);
-	return lvi.lParam;
+	return (int)lvi.lParam;
 }
 
 int TListView::selected_id()
 {
-	return send_msg(LVM_GETNEXTITEM, (WPARAM)(-1), LVNI_FOCUSED);
+	return (int)send_msg(LVM_GETNEXTITEM, (WPARAM)(-1), LVNI_FOCUSED);
 }
 
 int TListView::next_selected_id(int i)
 {
-	return send_msg(LVM_GETNEXTITEM, i, LVNI_SELECTED);
+	return (int)send_msg(LVM_GETNEXTITEM, i, LVNI_SELECTED);
 }
 
 int TListView::count()
 {
-	return send_msg(LVM_GETITEMCOUNT);
+	return (int)send_msg(LVM_GETITEMCOUNT);
 }
 
 int TListView::selected_count()
 {
-	return send_msg(LVM_GETSELECTEDCOUNT);
+	return (int)send_msg(LVM_GETSELECTEDCOUNT);
 }
 
 void TListView::clear()
@@ -769,7 +787,7 @@ void TTreeView::collapse(HANDLE itm)
 
 void TTreeView::makeLabelEditable(bool toBeEnabled)
 {
-	DWORD dwNewStyle = GetWindowLongPtr(handle(), GWL_STYLE);
+	auto dwNewStyle = GetWindowLongPtr(handle(), GWL_STYLE);
 	if (toBeEnabled)
 		dwNewStyle |= TVS_EDITLABELS;
 	else
@@ -816,25 +834,23 @@ void TTreeView::clean_subitems(HANDLE itm)
 {
 	for (HANDLE hItem = get_child(itm); hItem != NULL; hItem = get_next(hItem))
 	{
-		TVITEM tvItem;
+		TVITEM tvItem{};
 		tvItem.hItem = (HTREEITEM)hItem;
 		tvItem.mask = TVIF_PARAM;
 		//SendMessage(_hSelf, TVM_GETITEM, 0, reinterpret_cast<LPARAM>(&tvItem));
 		TreeView_GetItem(handle(), &tvItem);
-		if (int data = tvItem.lParam)
-			clean_data(data);
+		clean_data((int)tvItem.lParam);
 		clean_subitems(hItem);
 	}
-	TVITEM tvItem;
+	TVITEM tvItem{};
 	tvItem.hItem = (HTREEITEM)itm;
 	tvItem.mask = TVIF_PARAM;
 	//SendMessage(_hSelf, TVM_GETITEM, 0, reinterpret_cast<LPARAM>(&tvItem));
 	TreeView_GetItem(handle(), &tvItem);
-	if (int data = tvItem.lParam)
-		clean_data(data);
+	clean_data((int)tvItem.lParam);
 }
 
-const std::vector<int> TTreeView::iterate_item(HANDLE itm)
+std::vector<int> TTreeView::iterate_item(HANDLE itm)
 {
 	std::vector<int> res;
 
@@ -843,7 +859,7 @@ const std::vector<int> TTreeView::iterate_item(HANDLE itm)
 	tvItem.mask = TVIF_PARAM;
 	//SendMessage(_hSelf, TVM_GETITEM, 0, reinterpret_cast<LPARAM>(&tvItem));
 	TreeView_GetItem(handle(), &tvItem);
-	res.push_back(tvItem.lParam);
+	res.push_back((int)tvItem.lParam);
 
 	for (HANDLE hItem = get_child(itm); hItem != NULL; hItem = get_next(hItem))
 	{
@@ -852,7 +868,7 @@ const std::vector<int> TTreeView::iterate_item(HANDLE itm)
 		tvItem.mask = TVIF_PARAM;
 		//SendMessage(_hSelf, TVM_GETITEM, 0, reinterpret_cast<LPARAM>(&tvItem));
 		TreeView_GetItem(handle(), &tvItem);
-		res.push_back(tvItem.lParam);
+		res.push_back((int)tvItem.lParam);
 	}
 	return res;
 }
@@ -863,7 +879,7 @@ void TTreeView::iterate_childs(HANDLE itm)
 	tvItem.hItem = (HTREEITEM)itm;
 	tvItem.mask = TVIF_PARAM;
 	TreeView_GetItem(handle(), &tvItem);
-	clean_data(tvItem.lParam);
+	clean_data((int)tvItem.lParam);
 
 	for (HANDLE tvProj = get_child(itm);
 		tvProj != NULL;
@@ -950,7 +966,7 @@ HANDLE TTreeView::add_item(const wchar_t* caption, HANDLE parent, int idx1, int 
 	{
 		tvsi.hParent = (HTREEITEM)parent;
 
-		// для родителького элемента указываем что он родительский 
+		// РґР»СЏ СЂРѕРґРёС‚РµР»СЊРєРѕРіРѕ СЌР»РµРјРµРЅС‚Р° СѓРєР°Р·С‹РІР°РµРј С‡С‚Рѕ РѕРЅ СЂРѕРґРёС‚РµР»СЊСЃРєРёР№ 
 		TVITEM item_p{};
 		item_p.mask = TVIF_CHILDREN;
 		item_p.hItem = (HTREEITEM)parent;
@@ -1134,7 +1150,7 @@ void TUpDownControl::set_current(int _pos)
 
 int TUpDownControl::get_current()
 {
-	return send_msg(UDM_GETPOS32);
+	return (int)send_msg(UDM_GETPOS32);
 }
 
 int TUpDownControl::handle_notify(void* p)

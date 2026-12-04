@@ -20,7 +20,7 @@ IF ERRORLEVEL 1 (
 
 IF "%1"=="clear" CALL :clear
 
-rem -----------------------------------------------------
+REM -----------------------------------------------------
 SET icons_dir=%root%pack\toolbar\
 CALL :header Make GNOME
 CALL %root%addons\iconlib\gnome\make
@@ -29,7 +29,7 @@ move /Y %root%addons\bin\gnome.dll %icons_dir%
 IF ERRORLEVEL 1 GOTO error
 CALL :completed_stage GNOME
 
-rem -----------------------------------------------------
+REM -----------------------------------------------------
 CALL :header Make COOL
 CALL %root%addons\iconlib\cool\make
 IF ERRORLEVEL 1 GOTO error
@@ -37,27 +37,23 @@ move /Y %root%addons\bin\cool.dll %icons_dir%
 IF ERRORLEVEL 1 GOTO error
 CALL :completed_stage COOL
 
-rem -----------------------------------------------------
+REM -----------------------------------------------------
 CALL :header Make libUTF
 CD %root%addons\utf\src
 CALL make
 IF ERRORLEVEL 1 GOTO error
 CALL :completed_stage libUTF
 
-rem -----------------------------------------------------
+REM -----------------------------------------------------
 CALL :header Make libLua
 CD %root%addons\lua_src\src
 CALL make
 IF ERRORLEVEL 1 GOTO error
-move /Y %root%addons\bin\lua.exe %root%pack\utils\
-IF ERRORLEVEL 1 GOTO error
-move /Y %root%addons\bin\luac.exe %root%pack\utils\
-IF ERRORLEVEL 1 GOTO error
 CALL :completed_stage libLua
 
-rem -----------------------------------------------------
+REM -----------------------------------------------------
 SET libsdir=%root%pack\tools\LuaLib\
-rem -----------------------------------------------------
+REM -----------------------------------------------------
 CALL :header Make LFS
 CD %root%addons\lfs\src
 CALL make
@@ -66,7 +62,7 @@ move /Y %root%addons\bin\lfs.dll %libsdir%
 IF ERRORLEVEL 1 GOTO error
 CALL :completed_stage LFS
 
-REM rem -----------------------------------------------------
+REM -----------------------------------------------------
 CALL :header Make LPEG
 CD %root%addons\lpeg\src
 CALL make
@@ -77,7 +73,7 @@ copy /Y %root%addons\lpeg\re.lua %libsdir%
 IF ERRORLEVEL 1 GOTO error
 CALL :completed_stage LPEG
 
-REM rem -----------------------------------------------------
+REM -----------------------------------------------------
 CALL :header Make GUI
 CD %root%addons\gui\src
 CALL make
@@ -86,7 +82,7 @@ move /Y %root%addons\bin\gui.dll %libsdir%
 IF ERRORLEVEL 1 GOTO error
 CALL :completed_stage GUI
 
-rem -----------------------------------------------------
+REM -----------------------------------------------------
 CALL :header Make WINREG
 CD %root%addons\winreg\src
 CALL make
@@ -95,7 +91,7 @@ move /Y %root%addons\bin\winreg.dll %libsdir%
 IF ERRORLEVEL 1 GOTO error
 CALL :completed_stage WINREG
 
-rem -----------------------------------------------------
+REM -----------------------------------------------------
 CALL :header Make EVENTS
 CD %root%addons\events\src
 CALL make
@@ -104,7 +100,7 @@ move /Y %root%addons\bin\events.dll %libsdir%
 IF ERRORLEVEL 1 GOTO error
 CALL :completed_stage EVENTS
 
-rem -----------------------------------------------------
+REM -----------------------------------------------------
 CALL :header Make SHELL
 CD %root%addons\shell\src
 CALL make
@@ -112,14 +108,14 @@ IF ERRORLEVEL 1 GOTO error
 move /Y %root%addons\bin\shell.dll %libsdir%
 CALL :completed_stage SHELL
 
-rem -----------------------------------------------------
+REM -----------------------------------------------------
 CALL :header Make Lexilla
 CD %root%lexilla
 CALL make
 IF ERRORLEVEL 1 GOTO error
 CALL :completed_stage Lexilla
 
-rem -----------------------------------------------------
+REM -----------------------------------------------------
 CALL :header Make SCITE
 CD %root%scite
 CALL make
@@ -128,10 +124,10 @@ move /Y %root%scite\bin\scite.exe %root%pack\
 IF ERRORLEVEL 1 GOTO error
 CALL :completed_stage SciTE
 
-rem -----------------------------------------------------
+REM -----------------------------------------------------
 call :clear
 
-rem -----------------------------------------------------
+REM -----------------------------------------------------
 GOTO completed
 
 :completed_stage

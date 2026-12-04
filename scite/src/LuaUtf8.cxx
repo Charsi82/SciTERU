@@ -597,6 +597,394 @@ namespace {
 	}
 }
 
+namespace Pluto {
+	template <bool make_copy>
+	static int treverse(lua_State* L) {
+		luaL_checktype(L, 1, LUA_TTABLE);
+
+		if (make_copy) {
+			lua_settop(L, 1);
+			lua_newtable(L);
+		}
+		const lua_Unsigned l = lua_rawlen(L, 1);
+		for (lua_Unsigned i = 1; i <= l / 2; ++i) {
+			lua_pushinteger(L, l - i + 1);
+			lua_pushinteger(L, i);
+			lua_rawget(L, 1);
+			lua_pushinteger(L, i);
+			lua_pushinteger(L, l - i + 1);
+			lua_rawget(L, 1);
+			lua_rawset(L, make_copy ? 2 : 1);
+			lua_rawset(L, make_copy ? 2 : 1);
+		}
+		if (make_copy && (l % 2 != 0)) {
+			/* for oddly sized tables, we need to manually copy the element in the middle */
+			lua_pushinteger(L, l / 2 + 1);
+			lua_pushinteger(L, l / 2 + 1);
+			lua_rawget(L, 1);
+			lua_rawset(L, 2);
+		}
+		return 1;
+	}
+
+	int tkeys(lua_State* L) {
+		luaL_checktype(L, 1, LUA_TTABLE);
+		lua_newtable(L);
+		lua_Integer i = 0;
+		lua_pushnil(L);
+		/* stack now: res, key */
+		while (lua_next(L, 1)) {
+			/* stack now: res, key, value */
+			lua_pop(L, 1);
+			/* stack now: res, key */
+			lua_pushinteger(L, ++i);
+			/* stack now: res, key, index */
+			lua_pushvalue(L, -2);
+			/* stack now: res, key, index, key */
+			lua_settable(L, -4);
+			/* stack now: res, key */
+		}
+		/* stack now: res */
+		return 1;
+	}
+
+	int tvalues(lua_State* L) {
+		luaL_checktype(L, 1, LUA_TTABLE);
+ 		if (lua_toboolean(L, 2))
+		{
+			lua_newtable(L);
+			lua_pushnil(L);
+			/* stack now: keys_tbl, key */
+			while (lua_next(L, 1)) {
+				/* stack now: keys_tbl, key, value */
+				lua_pushinteger(L, 1);
+				/* stack now: keys_tbl, key, value, 1 */
+				lua_settable(L, -4);
+				/* stack now: keys_tbl, key */
+			}
+			lua_copy(L, -1, 1);
+			lua_settop(L, 1);
+			return tkeys(L);
+		}
+		else {
+			lua_newtable(L);
+			lua_Integer i = 0;
+			lua_pushnil(L);
+			/* stack now: res, key */
+			while (lua_next(L, 1)) {
+				/* stack now: res, key, value */
+				lua_pushinteger(L, ++i);
+				/* stack now: res, key, value, index */
+				lua_pushvalue(L, -2);
+				/* stack now: res, key, value, index, value */
+				lua_settable(L, -5);
+				/* stack now: res, key, value */
+				lua_pop(L, 1);
+				/* stack now: res, key */
+			}
+			/* stack now: res */
+		}
+		return 1;
+	}
+
+	int tdedup(lua_State* L) {
+		lua_settop(L, 1);
+		lua_pushboolean(L, 1);
+		return tvalues(L);
+	}
+
+	int tmap(lua_State* L) {
+		luaL_checktype(L, 1, LUA_TTABLE);
+		luaL_checktype(L, 2, LUA_TFUNCTION);
+		const bool callwithkey = lua_toboolean(L, 3);
+
+		lua_pushvalue(L, 1);
+		lua_pushnil(L);
+		/* stack now: table, key */
+		while (lua_next(L, -2)) {
+			/* stack now: table, key, value */
+			lua_pushvalue(L, 2);
+			if (callwithkey) {
+				lua_pushvalue(L, -3);
+				lua_pushvalue(L, -3);
+				lua_call(L, 2, 1);
+			}
+			else {
+				lua_pushvalue(L, -2);
+				lua_call(L, 1, 1);
+			}
+			/* stack now: table, key, value, mapped_value */
+			lua_pushvalue(L, -3);
+			lua_pushvalue(L, -2);
+			/* stack now: table, key, value, mapped_value, key, mapped_value */
+			lua_settable(L, -6);
+			/* stack now: table, key, value, mapped_value */
+			lua_pop(L, 2);
+			/* stack now: table, key */
+		}
+		/* stack now: table */
+		return 1;
+	}
+
+	inline lua_Integer isIndexBasedTable(lua_State* L, int i) {
+		lua_pushvalue(L, i);
+		lua_pushnil(L);
+		lua_Integer k = 1;
+		for (; lua_next(L, -2); ++k) {
+			if (lua_type(L, -2) != LUA_TNUMBER) {
+				lua_pop(L, 3);
+				return 0;
+			}
+			if (!lua_isinteger(L, -2)) {
+				lua_pop(L, 3);
+				return 0;
+			}
+			if (lua_tointeger(L, -2) <= 0) {
+				lua_pop(L, 3);
+				return 0;
+			}
+			lua_pop(L, 1);
+		}
+		lua_pop(L, 1);
+		return k;
+	}
+
+	int tisarray(lua_State* L) {
+		luaL_checktype(L, 1, LUA_TTABLE);
+		if (const auto n = isIndexBasedTable(L, 1)) {
+			for (lua_Integer k = 1; k != n; ++k) {
+				if (l_unlikely(lua_geti(L, 1, k) == LUA_TNIL)) {
+					lua_pop(L, 1);
+					lua_pushboolean(L, false);
+					return 1;
+				}
+				lua_pop(L, 1);
+			}
+			lua_pushboolean(L, true);
+		}
+		else lua_pushboolean(L, false);
+		return 1;
+	}
+
+	static void trivialcopy(lua_State* L) {
+		lua_pushnil(L);
+		/* stack now: newtable, table, key */
+		while (lua_next(L, -2)) {
+			/* stack now: newtable, table, key, value */
+			lua_pushvalue(L, -2);
+			lua_pushvalue(L, -2);
+			lua_settable(L, -6);
+			lua_pop(L, 1);
+		}
+		lua_pop(L, 1);
+	}
+
+	int tfilter(lua_State* L) {
+		luaL_checktype(L, 1, LUA_TTABLE);
+		luaL_checktype(L, 2, LUA_TFUNCTION);
+		const bool callwithkey = lua_toboolean(L, 3);
+
+		lua_newtable(L);
+		lua_pushvalue(L, 1);
+		trivialcopy(L);
+		lua_pushnil(L);
+		/* stack now: table, key */
+		while (lua_next(L, -2)) {
+			/* stack now: table, key, value */
+			lua_pushvalue(L, 2);
+			if (callwithkey) {
+				lua_pushvalue(L, -3);
+				lua_pushvalue(L, -3);
+				lua_call(L, 2, 1);
+			}
+			else {
+				lua_pushvalue(L, -2);
+				lua_call(L, 1, 1);
+			}
+			/* stack now: table, key, value, bKeep */
+
+			const bool bKeep = lua_toboolean(L, -1);
+			lua_pop(L, 1);
+			/* stack now: table, key, value */
+			if (!bKeep) {
+				lua_pushvalue(L, -2);
+				/* stack now: table, key, value, key */
+				lua_pushnil(L);
+				/* stack now: table, key, value, key, value */
+				lua_settable(L, -5);
+				/* stack now: table, key, value */
+			}
+
+			lua_pop(L, 1);
+			/* stack now: table, key */
+		}
+		/* stack now: table */
+		return 1;
+	}
+
+	int treduce(lua_State* L) {
+		luaL_checktype(L, 1, LUA_TTABLE);
+		luaL_checktype(L, 2, LUA_TFUNCTION);
+
+		if (!lua_isnoneornil(L, 3)) {
+			lua_pushvalue(L, 3);
+		}
+		else lua_pushinteger(L, 0);
+
+		lua_pushvalue(L, 1);
+		lua_pushnil(L);
+		/* stack now: accum, table, key */
+		while (lua_next(L, -2)) {
+			/* stack now: accum, table, key, value */
+			lua_pushvalue(L, 2);
+			lua_pushvalue(L, -5);
+			/* stack now: accum, table, key, value, func, accum */
+			lua_pushvalue(L, -3);
+			/* stack now: accum, table, key, value, func, accum, value */
+			lua_call(L, 2, 1);
+			/* stack now: accum, table, key, value, new_accum */
+			lua_replace(L, -5);
+			lua_pop(L, 1);
+			/* stack now: accum, table, key */
+		}
+		lua_pop(L, 1);
+		return 1;
+	}
+
+	int tforeach(lua_State* L) {
+		luaL_checktype(L, 1, LUA_TTABLE);
+		luaL_checktype(L, 2, LUA_TFUNCTION);
+		const bool callwithkey = lua_toboolean(L, 3);
+		lua_pushnil(L);  /* first key */
+		while (lua_next(L, 1)) {
+			lua_pushvalue(L, 2);  /* function */
+			if (callwithkey) {
+				lua_pushvalue(L, -3);  /* key */
+				lua_pushvalue(L, -3);  /* value */
+				lua_call(L, 2, 1);
+			}
+			else {
+				lua_pushvalue(L, -2);  /* value */
+				lua_call(L, 1, 1);
+			}
+			if (!lua_isnil(L, -1))
+				return 1;
+			lua_pop(L, 2);  /* remove value and result */
+		}
+		return 0;
+	}
+
+	int tcheckall(lua_State* L) {
+		luaL_checktype(L, 1, LUA_TTABLE);
+		luaL_checktype(L, 2, LUA_TFUNCTION);
+
+		lua_pushvalue(L, 1);
+		lua_pushnil(L);
+		/* stack now: table, key */
+		while (lua_next(L, -2)) {
+			/* stack now: table, key, value */
+			lua_pushvalue(L, 2);
+			/* stack now: table, key, value, func */
+			lua_pushvalue(L, -2);
+			/* stack now: table, key, value, func, value */
+			lua_call(L, 1, 1);
+			/* stack now: table, key, value, bool */
+			if (!lua_toboolean(L, -1)) {
+				return 1;
+			}
+			lua_pop(L, 2);
+			/* stack now: table, key */
+		}
+		lua_pop(L, 1);
+		lua_pushboolean(L, true);
+		return 1;
+	}
+
+	template <bool findindex>
+	int tfind(lua_State* L) {
+		luaL_checktype(L, 1, LUA_TTABLE);
+		luaL_checktype(L, 2, LUA_TFUNCTION);
+
+		lua_pushvalue(L, 1);
+		lua_pushnil(L);
+		/* stack now: table, key */
+		while (lua_next(L, -2)) {
+			/* stack now: table, key, value */
+			lua_pushvalue(L, 2);
+			/* stack now: table, key, value, func */
+			lua_pushvalue(L, -2);
+			/* stack now: table, key, value, func, value */
+			lua_call(L, 1, 1);
+			/* stack now: table, key, value, bool */
+			if (lua_toboolean(L, -1)) {
+				lua_pop(L, findindex ? 2 : 1);
+				return 1;
+			}
+			lua_pop(L, 2);
+			/* stack now: table, key */
+		}
+		lua_pop(L, 1);
+		lua_pushnil(L);
+		return 1;
+	}
+
+	int tcontains(lua_State* L) {
+		luaL_checktype(L, 1, LUA_TTABLE);
+		luaL_checkany(L, 2);
+
+		lua_pushvalue(L, 1);
+		lua_pushnil(L);
+		while (lua_next(L, -2)) {
+			lua_pushvalue(L, -2);
+			if (lua_compare(L, 2, -2, LUA_OPEQ)) {
+				lua_pushvalue(L, -1);
+				return 1;
+			}
+			else {
+				lua_pop(L, 2);
+			}
+		}
+
+		lua_pop(L, 1);
+		lua_pushnil(L);
+		return 1;
+	}
+
+	void lua_pluto_register(lua_State* L)
+	{
+		lua_getglobal(L, "table");
+
+		lua_pushcfunction(L, tkeys);
+		lua_setfield(L, -2, "keys");
+		lua_pushcfunction(L, tvalues);
+		lua_setfield(L, -2, "values");
+		lua_pushcfunction(L, tisarray);
+		lua_setfield(L, -2, "isarray");
+		lua_pushcfunction(L, tmap);
+		lua_setfield(L, -2, "map");	
+		lua_pushcfunction(L, tfilter);
+		lua_setfield(L, -2, "filter");
+		lua_pushcfunction(L, treduce);
+		lua_setfield(L, -2, "reduce"); 
+		lua_pushcfunction(L, tforeach);
+		lua_setfield(L, -2, "foreach");	
+		lua_pushcfunction(L, tcheckall);
+		lua_setfield(L, -2, "checkall");	
+		lua_pushcfunction(L, tfind<false>);
+		lua_setfield(L, -2, "find");	
+		lua_pushcfunction(L, tfind<true>);
+		lua_setfield(L, -2, "findkey");		
+		lua_pushcfunction(L, tcontains);
+		lua_setfield(L, -2, "contains");	
+		lua_pushcfunction(L, tdedup);
+		lua_setfield(L, -2, "dedup"); 			  
+		lua_pushcfunction(L, treverse<false>);
+		lua_setfield(L, -2, "reverse");
+
+		lua_pop(L, 1); // pop 'table' lib
+	}
+}
+
 void lua_utf8_register_libs(lua_State* L) {
 
 	// register sting functions
@@ -638,7 +1026,7 @@ void lua_utf8_register_libs(lua_State* L) {
 	// io.input()
 	// io.input(sPath)
 	// io.input(hFile)
-	lua_getglobal(L, "io");
+	//lua_getglobal(L, "io");  // 'io' on top
 	lua_getfield(L, -1, "input");
 	lua_pushcclosure(L, cf_fix_io_encoding, 1);
 	lua_setfield(L, -2, "input");
@@ -646,18 +1034,20 @@ void lua_utf8_register_libs(lua_State* L) {
 	// io.output()
 	// io.output(sPath)
 	// io.output(hFile)
-	lua_getglobal(L, "io");
+	//lua_getglobal(L, "io");
 	lua_getfield(L, -1, "output");
 	lua_pushcclosure(L, cf_fix_io_encoding, 1);
 	lua_setfield(L, -2, "output");
 
 	// io.lines()
 	// io.lines(sPath)
-	lua_getglobal(L, "io");
+	//lua_getglobal(L, "io");
 	lua_getfield(L, -1, "lines");
 	lua_pushcclosure(L, cf_fix_io_encoding, 1);
 	lua_setfield(L, -2, "lines");
+	lua_pop(L, 1); // drop 'io'
 
+	Pluto::lua_pluto_register(L);
 #ifdef RB_SYSEXPORT
 	lua_pushcfunction(L, impl_scite_lua_remove);
 	lua_setglobal(L, "fs_remove");

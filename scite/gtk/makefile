@@ -24,6 +24,7 @@ CC = clang
 BASE_FLAGS += -fsanitize=$(SANITIZE)
 WARNINGS += -Wno-deprecated-register
 WARNINGS += -Wno-empty-body
+WARNINGS += -Wno-c2y-extensions
 else
 WARNINGS += -Wno-misleading-indentation
 endif

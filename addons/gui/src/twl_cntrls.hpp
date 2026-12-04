@@ -1,13 +1,14 @@
-// TWL_CNTRLS.H
+﻿// TWL_CNTRLS.H
 //////// Wrappers around Windows Controls //////
 #pragma once
 
 class TControl : public TWin
 {
+	//TFont* m_font{};
 public:
 	TControl(TEventWindow* parent, const wchar_t* classname, const wchar_t* caption, DWORD style = 0);
 	void calc_size();
-
+	//void set_font(TFont* fnt);
 protected:
 	virtual void calc_size_imp();
 };

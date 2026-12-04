@@ -61,6 +61,7 @@ end
 local wnd = gui.window("SciTE Windows Integrator 5.03")
 local wnd_w, wnd_h = 400, 430
 wnd:size(wnd_w, wnd_h)
+
 local desktop = gui.desktop()
 desktop:center(wnd)
 local callbacks = {}
@@ -69,23 +70,20 @@ local SetLang
 local function set_status(txt) wnd:status_setpart(0, txt .. '.') end
 
 -- переключалка интерфейса
-local panel_lang = gui.panel(wnd:size())
-wnd:add(panel_lang, "top", 50)
+local panel_lang = wnd:add_panel("top", 50)
 
 local grbox1 = panel_lang:add_groupbox(' Язык интерфейса: ')
 grbox1:position(5, 5)
 grbox1:size(wnd_w - 30, 40)
 
 -- интеграция в проводник
-local panel_expl = gui.panel(wnd:size())
-wnd:add(panel_expl, "top", 175)
+local panel_expl = wnd:add_panel("top", 175)
 local grbox2 = panel_expl:add_groupbox(' Интеграция в Проводник: ')
 grbox2:position(5, 5)
 grbox2:size(wnd_w - 30, 165)
 
 -- интеграция в Windows
-local panel_3 = gui.panel(wnd:size())
-wnd:add(panel_3, "top", 100)
+local panel_3 = wnd:add_panel("top", 100)
 local grbox3 = panel_3:add_groupbox(' Интеграция в Windows: ')
 grbox3:position(5, 5)
 grbox3:size(wnd_w - 30, 90)
@@ -116,14 +114,12 @@ wnd:center_h(btnOK)
 callbacks[btnOK_ID] = function() wnd:close() end
 
 local cb3_posy = 50
-local label1 = panel_expl:add_label(0, "Связать файлы заданных расширений с SciTE:")
+local label1 = panel_expl:add_label(0)
 label1:position(15, cb3_posy - 25)
 label1:size(200, 20)
-
-local cbbox = panel_expl:add_combobox( 0 --style
-+ 0x0002 + 0x0040 + 0x0100)
+local cbbox_styles = gui.style_combobox
+local cbbox = panel_expl:add_combobox(cbbox_styles.AUTOHSCROLL + cbbox_styles.DROPDOWN + cbbox_styles.SORT) 
 local ComboBox1_ID = cbbox:get_ctrl_id()
--- wnd:add(cbbox, "none")
 cbbox:position(15, cb3_posy)
 cbbox:size(80, 20)
 local ComboBox1_tt = panel_expl:add_tooltip(ComboBox1_ID)

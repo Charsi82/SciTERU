@@ -65,8 +65,10 @@ end
 
 AddEventHandler("OnDoubleClick", function(shift, ctrl, alt)
 	if ctrl and editor.Focus and select_highlighted_link() then
-		local url = GetSelectedText()
-		shell.exec(url)
+		local url = GetSelectedText():match("https?://[^ \t\r\n\"\'%)]+")
+		if url then
+			shell.exec(url)
+		end
 		return true
 	end
 	return false

@@ -28,7 +28,7 @@
 #include "twl_treeview.hpp"
 #include "twl_tdc.hpp"
 #include "lua.hpp"
-#include "luabinder.hpp"
+//#include "luabinder.hpp"
 #include "utf.h"
 #include "log.hpp"
 
@@ -58,18 +58,17 @@ void lua_openconstants(lua_State* L);
 // vector of wide strings
 using vecws = std::vector<std::wstring>;
 
-constexpr const char* LIB_VERSION = "0.2.9.2";
+constexpr const char* LIB_VERSION = "0.2.9.3";
 constexpr const char* DEFAULT_ICONLIB = "toolbar\\cool.dll";
 constexpr const char* WINDOW_CLASS = "WINDOW*";
 
-HWND hSciTE = NULL, hContent = NULL, hCode = NULL;
-WNDPROC old_scite_proc, old_scintilla_proc, old_content_proc;
-TWin* extra_window = nullptr;
-TWin* extra_window_splitter = nullptr;
+HWND hSciTE{}, hContent{}, hCode{};
+WNDPROC old_scite_proc{}, old_scintilla_proc{}, old_content_proc{};
+TWin* extra_window{};
+TWin* extra_window_splitter{};
 bool forced_resize = false;
-Rect cwb, extra;
-
-class PaletteWindow;
+Rect cwb{}, extra{};
+COLORREF SplitterColor{};
 
 // dumping Lua stack for debug
 // #define RB_DS
@@ -348,7 +347,8 @@ static LRESULT SciTEWndProc(HWND hwnd, UINT iMessage, WPARAM wParam, LPARAM lPar
 	{
 	case WM_ACTIVATEAPP:
 		//floating toolbars may grab the focus, so restore it.
-		if (wParam) get_code_window()->set_focus();
+		if (auto w = get_code_window(); wParam && w) 
+			w->set_focus();
 		break;
 	}
 	return CallWindowProc(old_scite_proc, hwnd, iMessage, wParam, lParam);
@@ -358,14 +358,10 @@ static LRESULT ScintillaWndProc(HWND hwnd, UINT iMessage, WPARAM wParam, LPARAM 
 {
 	if (iMessage == WM_SIZE)
 	{
-		if (extra_window)
-		{
-			if (!forced_resize)
-			{
-				force_contents_resize();
-			}
-		}
-		if (extra_window_splitter)// fix hiding splitter when change horz size
+		if (extra_window && !forced_resize)
+			force_contents_resize();
+		// fix hiding splitter when change horz size
+		if (extra_window_splitter)
 			extra_window_splitter->invalidate();
 	}
 	return CallWindowProc(old_scintilla_proc, hwnd, iMessage, wParam, lParam);
@@ -393,8 +389,8 @@ static LRESULT ContentWndProc(HWND hwnd, UINT iMessage, WPARAM wParam, LPARAM lP
 // @return chosen colour, in same form as default_colour
 int do_colour_dlg(lua_State* L)
 {
-	bool in_rgb = lua_isstring(L, 1);
-	COLORREF cval = in_rgb ? lua_optColor(L, 1) : luaL_optinteger(L, 1, 0);
+	bool in_rgb = lua_type(L, 1) == LUA_TSTRING;
+	COLORREF cval = in_rgb ? lua_optColor(L, 1) : (COLORREF)luaL_optinteger(L, 1, 0);
 	auto p = get_parent();
 	if (run_color_dlg(p ? p->handle() : NULL, cval))
 	{
@@ -407,21 +403,13 @@ int do_colour_dlg(lua_State* L)
 	return 0;
 }
 
-// gui.message(message_string, window_type)
-// @param message_string
-// @param window_type (0 for plain message, 1 for warning box)
-// MSG_ERROR=2,MSG_WARNING=1, MSG_QUERY=3;
-// @return bOK
+// gui.message(message_string, title, flags)
 int do_message(lua_State* L)
 {
 	auto msg = StringFromUTF8(luaL_checkstring(L, 1));
-	auto kind = StringFromUTF8(luaL_optstring(L, 2, "message"));
-	int type = 0;
-	//if (kind == L"message") type = 0; else
-	if (kind == L"warning") type = 1;
-	else if (kind == L"error") type = 2;
-	else if (kind == L"query") type = 3;
-	lua_pushboolean(L, TWin::message(msg.c_str(), type));
+	auto title = StringFromUTF8(luaL_optstring(L, 2, "Сообщение"));
+	int flags = (int)luaL_optinteger(L, 3, 0);
+	lua_pushinteger(L, TWin::message(msg.c_str(), title.c_str(), flags));
 	return 1;
 }
 
@@ -443,7 +431,7 @@ int do_open_dlg(lua_State* L)
 	{
 		int count = 0;
 		std::wstring dir = tmp; dir += L"\\";
-		for (auto const part : tmp |
+		for (auto const& part : tmp |
 			std::views::split(L'\0') |
 			std::views::drop(1) |
 			std::views::filter([](auto item) {return item.size(); })) {
@@ -926,11 +914,11 @@ void LuaWindow::handler(int data)
 				output_unknown(str.c_str());
 		}
 		// can convert to cmd id?
-		else if (lua_isnumber(L, -1))
+		else if (lua_isinteger(L, -1))
 		{
-			int id = lua_tonumber(L, -1);
-			lua_pushinteger(L, id);
-			lua_remove(L, -2);
+			//int id = (int)lua_tointeger(L, -1);
+			//lua_pushinteger(L, id);
+			//lua_remove(L, -2);
 			call_SciteCommand();
 		}
 		else
@@ -1022,7 +1010,16 @@ void LuaWindow::destroy()
 
 void LuaWindow::on_close()
 {
-	dispatch_ref(L, on_close_idx);
+	if (on_close_idx)
+	{
+		if (!dispatch_ref(L, on_close_idx))
+			quit(0);
+	}
+	else
+	{
+		hide();
+		quit(0);
+	}
 }
 
 void LuaWindow::on_showhide(bool show)
@@ -1162,6 +1159,22 @@ int window_set_focus(lua_State* L)
 	return 0;
 }
 
+// w:to_top()
+int window_to_top(lua_State* L)
+{
+	if (TWin* win = window_arg(L))
+		win->to_top();
+	return 0;
+}
+
+// w:set_foregroung()
+int window_set_fore(lua_State* L)
+{
+	if (TWin* win = window_arg(L))
+		win->to_foreground();
+	return 0;
+}
+
 // set or get window size
 // w:size(width, height)
 // @param window
@@ -1172,8 +1185,8 @@ int window_size(lua_State* L)
 	TWin* win = window_arg(L);
 	if (lua_gettop(L) > 1)
 	{
-		int w = luaL_optinteger(L, 2, 250);
-		int h = luaL_optinteger(L, 3, 200);
+		int w = (int)luaL_optinteger(L, 2, 250);
+		int h = (int)luaL_optinteger(L, 3, 200);
 		window_arg(L)->resize(w, h);
 		return 0;
 	}
@@ -1234,6 +1247,7 @@ int window_center(lua_State* L)
 	return 0;
 }
 
+// parent_wnd:resize(bFixedSize, nWidth, nHeight)
 int window_resize(lua_State* L)
 {
 	if (TEventWindow* win = ew_arg(L))
@@ -1245,8 +1259,8 @@ int window_resize(lua_State* L)
 		int h = rect.height();
 		if (resize) 
 		{
-			w = luaL_optinteger(L, 3, w);
-			h = luaL_optinteger(L, 4, h);
+			w = (int)luaL_optinteger(L, 3, w);
+			h = (int)luaL_optinteger(L, 4, h);
 		}
 		win->enable_resize(resize, w, h);
 		win->size();
@@ -1366,8 +1380,8 @@ static std::vector<std::unique_ptr<ContainerWindow>> collect_windows;
 int new_window(lua_State* L)
 {
 	std::wstring caption = StringFromUTF8(luaL_optstring(L, 1, nullptr));
-	const DWORD style = luaL_optinteger(L, 2, WS_CAPTION | WS_SYSMENU | WS_MAXIMIZEBOX | WS_MINIMIZEBOX | WS_THICKFRAME);
-	const DWORD styleEx = luaL_optinteger(L, 3, WS_EX_OVERLAPPEDWINDOW);
+	DWORD style = (DWORD)luaL_optinteger(L, 2, WS_CAPTION | WS_SYSMENU | WS_MAXIMIZEBOX | WS_MINIMIZEBOX | WS_THICKFRAME);
+	DWORD styleEx = (DWORD)luaL_optinteger(L, 3, WS_EX_OVERLAPPEDWINDOW);
 	collect_windows.push_back(std::make_unique<ContainerWindow>(caption.c_str(), style, styleEx));
 	ContainerWindow* cw = collect_windows.back().get();
 	return wrap_window(L, cw);
@@ -1456,21 +1470,23 @@ private:
 
 void TTabControlLua::handle_select(int id)
 {
-	TWin* page = reinterpret_cast<TWin*>(get_data(id));
-	get_parent_win()->set_client(page);
-	get_parent_win()->size();
-	dispatch_ref(L, on_select_idx, id);
+	if (TWin* page = get_data(id))
+	{
+		get_parent_win()->set_client(page);
+		get_parent_win()->size();
+		dispatch_ref(L, on_select_idx, id);
+	}
 }
 
-// tabbar:add_tab(sCaption, wndPanel)
+// tabbar:add_tab(sCaption, wndPanel, optIconIdx)
 int tabbar_add(lua_State* L)
 {
 	TTabControl* tab = lua_cast<TTabControl>(L);
 	if (TWin* wnd = window_arg(L, 3))
 	{
 		std::wstring caption = StringFromUTF8(luaL_checkstring(L, 2));
-		int icon_idx = luaL_optinteger(L, 4, -1);
-		tab->add(caption.data(), wnd, icon_idx);
+		int icon_idx = (int)luaL_optinteger(L, 4, -1);
+		tab->add_tab(caption.data(), wnd, icon_idx);
 	}
 	return 0;
 }
@@ -1486,7 +1502,7 @@ int tabbar_select(lua_State* L)
 		lua_pushinteger(L, tab->selected());
 		return 1;
 	}
-	tab->selected(luaL_checkinteger(L, 2));
+	tab->selected((int)luaL_checkinteger(L, 2));
 	return 0;
 }
 
@@ -1505,6 +1521,14 @@ int tabbar_fixedwidth(lua_State* L)
 	return 0;
 }
 
+// tabbar:tab_style( style )
+int tabbar_tabstyle(lua_State* L)
+{
+	TTabControl* tab = lua_cast<TTabControl>(L);
+	if (tab) tab->tab_style(static_cast<LONG_PTR>(lua_tointeger(L, 2)), optboolean(L, 3, true));
+	return 0;
+}
+
 // wnd_parent:remove_child( childwnd )
 int window_remove(lua_State* L)
 {
@@ -1514,54 +1538,40 @@ int window_remove(lua_State* L)
 		// remove window
 		form->remove(wrp->window);
 		// remove splitter
-		if (TWin* split = wrp->data)
-			form->remove(split);
+		if (wrp->data)
+		{
+			form->remove(wrp->data);
+			wrp->data->close();
+			delete wrp->data;
+			wrp->data = nullptr;
+		}
 	}
 	return 0;
 }
 
-// wnd_parent:add( child_window[, sAligment = "client"][, nWidth = 100][, bSplitted = true])
-int window_add(lua_State* L)
+Alignment to_align(std::string_view align)
 {
-	TEventWindow* cw = ew_arg(L);
-	TWin* child = window_arg(L, 2);
-	const std::string align = luaL_optstring(L, 3, "client");
-	const int sz = static_cast<int>(luaL_optnumber(L, 4, 100));
-	const bool splitter = optboolean(L, 5);
-	child->set_parent(cw);
 	if (align == "top")
 	{
-		child->align(Alignment::alTop, sz);
+		return Alignment::alTop;
 	}
 	else if (align == "bottom")
 	{
-		child->align(Alignment::alBottom, sz);
+		return Alignment::alBottom;
 	}
 	else if (align == "left")
 	{
-		child->align(Alignment::alLeft, sz);
+		return Alignment::alLeft;
 	}
 	else if (align == "none")
 	{
-		child->align(Alignment::alNone);
+		return Alignment::alNone;
 	}
 	else if (align == "right")
 	{
-		child->align(Alignment::alRight, sz);
+		return Alignment::alRight;
 	}
-	else
-	{
-		child->align(Alignment::alClient, sz);
-	}
-	cw->add(child);
-	if (splitter && child->align() != Alignment::alClient && child->align() != Alignment::alNone)
-	{
-		TSplitter* split = new TSplitter(cw, child);
-		cw->add(split);
-		if (WinWrap* wrp = reinterpret_cast<WinWrap*>(lua_touserdata(L, 2)))
-			wrp->data = split;
-	}
-	return 0;
+	return Alignment::alClient;
 }
 
 // button, checkbox
@@ -1574,7 +1584,7 @@ int button_check(lua_State* L)
 	int args = lua_gettop(L);
 	if (args > 1)
 	{
-		btn->check(luaL_checkinteger(L, 2));
+		btn->check((int)luaL_checkinteger(L, 2));
 		return 0;
 	}
 	lua_pushinteger(L, btn->check());
@@ -1588,7 +1598,7 @@ int ctrl_set_icon(lua_State* L)
 	if (THasIconCtrl* lbl = dynamic_cast<THasIconCtrl*>(window_arg(L)))
 	{
 		auto path = StringFromUTF8(luaL_optstring(L, 2, DEFAULT_ICONLIB));
-		const int icon_idx = luaL_optinteger(L, 3, 0);
+		int icon_idx = (int)luaL_optinteger(L, 3, 0);
 		lbl->set_icon(path.c_str(), icon_idx);
 	}
 	return 0;
@@ -1621,7 +1631,7 @@ int trbar_get_pos(lua_State* L)
 int trbar_set_pos(lua_State* L)
 {
 	if (TTrackBar* trb = lua_cast<TTrackBar>(L))
-		trb->pos(luaL_optinteger(L, 2, 0));
+		trb->pos((int)luaL_optinteger(L, 2, 0));
 	return 0;
 }
 
@@ -1638,8 +1648,8 @@ int trbar_set_range(lua_State* L)
 {
 	if (TTrackBar* trb = lua_cast<TTrackBar>(L))
 	{
-		int imin = luaL_optinteger(L, 2, 0);
-		int imax = luaL_optinteger(L, 3, 100);
+		int imin = (int)luaL_optinteger(L, 2, 0);
+		int imax = (int)luaL_optinteger(L, 3, 100);
 		trb->range(imin, imax);
 		int pos = trb->pos();
 		if (pos < imin) trb->pos(imin);
@@ -1660,8 +1670,8 @@ int trbar_selection(lua_State* L)
 		lua_pushinteger(L, trb->sel_end());
 		return 2;
 	}
-	const int imin = luaL_optinteger(L, 2, 0);
-	const int imax = luaL_optinteger(L, 3, 100);
+	int imin = (int)luaL_optinteger(L, 2, 0);
+	int imax = (int)luaL_optinteger(L, 3, 100);
 	trb->selection(imin, imax);
 	return 0;
 }
@@ -1731,17 +1741,18 @@ class SideSplitter : public TSplitterB
 public:
 	SideSplitter(TWin* form, TWin* control) : TSplitterB(form, control, 5) {}
 
-	void paint(TDC* dc) override;
-	void on_resize(const Rect& rt) override;
+	//void paint(TDC* dc) override;
+	void on_resize(const Rect& rt) const override;
 };
 
-void SideSplitter::paint(TDC* dc)
-{
-	Rect rt(this);
-	dc->rectangle(rt);
-}
+//void SideSplitter::paint(TDC* dc)
+//{
+//	Rect rt(this);
+//	dc->set_pen(SplitterColor, 1, PS_SOLID);
+//	dc->rectangle(rt);
+//}
 
-void SideSplitter::on_resize(const Rect& rt)
+void SideSplitter::on_resize(const Rect& rt) const
 {
 	TSplitterB::on_resize(rt);
 	shake_scite_descendants();
@@ -1768,14 +1779,10 @@ static int do_set_panel(lua_State* L)
 	else
 	{
 		extra_window = window_arg(L);
-		const char* def_align = "left";
-		auto align = luaL_optstring(L, 2, def_align);
-		if (!strcmp(align, def_align))
-			extra_window->align(Alignment::alLeft);
-		else
-			extra_window->align(Alignment::alRight);
+		bool toLeft = to_align(luaL_optstring(L, 2, "left")) == Alignment::alLeft;
+		extra_window->align(toLeft ? Alignment::alLeft : Alignment::alRight);
 
-		extra_window->set_parent(get_content_window());
+		extra_window->set_parent_win(get_content_window());
 		extra_window->show();
 		extra_window_splitter = new SideSplitter(get_content_window(), extra_window);
 		extra_window_splitter->show();
@@ -1815,7 +1822,7 @@ int do_day_of_year(lua_State* L)
 			};
 		const int dd = std::clamp((int)luaL_checkinteger(L, 1), 1, 31);
 		const int mm = std::clamp((int)luaL_checkinteger(L, 2), 1, 12);
-		const int yy = luaL_checkinteger(L, 3);
+		const int yy = (int)luaL_checkinteger(L, 3);
 		lua_pushinteger(L, (lua_Integer)days(dd, mm, yy) - days(0, 1, yy));
 	}
 	else
@@ -1829,12 +1836,19 @@ int do_day_of_year(lua_State* L)
 }
 
 /////////////////////////////////////////////////////////////////////////////////////////
-
+#ifdef _DEBUG
 int do_test_function(lua_State* L)
 {
 	return 0;
 }
 
+int do_log(lua_State* L)
+{
+	const char* text = luaL_checkstring(L, 1);
+	log_add(text);
+	return 0;
+}
+#endif
 /////////////////////////////////////////////////////////////////////////////////////////
 //  this will allow us to hand keyboard focus over to editor
 //  gui.pass_focus() переключаем фокус на редактор
@@ -1853,15 +1867,13 @@ static int do_pass_focus(lua_State* L)
 // parent_wnd:client(child_wnd)
 int window_client(lua_State* L)
 {
-	TEventWindow* cw = lua_cast<TEventWindow>(L);
+	TEventWindow* parent = ew_arg(L);
 	TWin* child = window_arg(L, 2);
-	if (cw && child)
+	if (parent && child)
 	{
-		child->set_parent(cw);
-		cw->set_client(child);
+		child->set_parent_win(parent);
+		parent->set_client(child);
 	}
-	else
-		throw_error(L, "wnd:client(arg) - arg must provide a child window");
 	return 0;
 }
 
@@ -1992,7 +2004,7 @@ void TTreeViewLua::handle_ontip(void* item, std::wstring& str)
 void TTreeViewLua::clean_data(int data)
 {
 	//luaL_unref(L, LUA_REGISTRYINDEX, data);
-	lua_reg_release(L, data);
+	if (data) lua_reg_release(L, data);
 }
 
 // tree:set_iconlib( [path = "toolbar\\cool.dll"] [, small = true] )
@@ -2367,7 +2379,7 @@ int list_add_item(lua_State* L, TListViewLua* lv, bool at_index)
 {
 	int ref_idx = 0;
 	int next_arg = at_index ? 3 : 2;
-	int ipos = at_index ? luaL_checkinteger(L, 2) : lv->count();
+	int ipos = at_index ? (int)luaL_checkinteger(L, 2) : lv->count();
 	if (!lua_isnoneornil(L, next_arg + 1))
 	{
 		lua_pushvalue(L, next_arg + 1);
@@ -2376,12 +2388,12 @@ int list_add_item(lua_State* L, TListViewLua* lv, bool at_index)
 	}
 	if (lua_isstring(L, next_arg))
 	{
-		lv->add_item_at(ipos, StringFromUTF8(luaL_checkstring(L, next_arg)).c_str(), luaL_optinteger(L, next_arg + 2, 0), ref_idx); // single column init with string
+		lv->add_item_at(ipos, StringFromUTF8(luaL_checkstring(L, next_arg)).c_str(), (int)luaL_optinteger(L, next_arg + 2, 0), ref_idx); // single column init with string
 	}
 	else
 	{
 		vecws items = table_to_str_array(L, next_arg);
-		const int _min = std::min<unsigned int>(lv->columns(), items.size());
+		int _min = std::min<int>(lv->columns(), (int)items.size());
 		int idx = lv->add_item_at(ipos, items.at(0).data(), 0, ref_idx); // init first column
 		for (int i = 1; (i < _min) && items.at(i).size(); ++i) // init others
 			lv->add_subitem(idx, items.at(i).data(), i);
@@ -2392,8 +2404,8 @@ int list_add_item(lua_State* L, TListViewLua* lv, bool at_index)
 int tree_add_item(lua_State* L, TTreeViewLua* tv)
 {
 	HANDLE parent = lua_touserdata(L, 3);
-	int icon_idx = luaL_optinteger(L, 4, -1);
-	int selicon_idx = luaL_optinteger(L, 5, icon_idx);
+	int icon_idx = (int)luaL_optinteger(L, 4, -1);
+	int selicon_idx = (int)luaL_optinteger(L, 5, icon_idx);
 	int ref_idx = 0;
 	if (!lua_isnoneornil(L, 6))
 	{
@@ -2435,7 +2447,7 @@ int window_insert_item(lua_State* L)
 int window_add_column(lua_State* L)
 {
 	if (TListViewLua* lv = lua_cast<TListViewLua>(L))
-		lv->add_column(StringFromUTF8(luaL_checkstring(L, 2)).c_str(), (int)luaL_checkinteger(L, 3));
+		lv->add_column(StringFromUTF8(luaL_checkstring(L, 2)).data(), (int)luaL_checkinteger(L, 3));
 	return 0;
 }
 
@@ -2536,7 +2548,7 @@ int listbox_insert(lua_State* L)
 {
 	TListBoxLua* lb = lua_cast<TListBoxLua>(L);
 	if (!lb) return 0;
-	const int id = luaL_checkinteger(L, 2) - 1;
+	int id = (int)luaL_checkinteger(L, 2) - 1;
 	auto val = StringFromUTF8(luaL_checkstring(L, 3));
 	lb->insert(id, val.c_str());
 	if (!lua_isnil(L, 4))
@@ -2572,7 +2584,7 @@ int listbox_remove(lua_State* L)
 {
 	if (TListBoxLua* lb = lua_cast<TListBoxLua>(L))
 	{
-		const int id = luaL_checkinteger(L, 2) - 1;
+		int id = (int)luaL_checkinteger(L, 2) - 1;
 		//luaL_unref(L, LUA_REGISTRYINDEX, data);
 		lua_reg_release(L, lb->get_data(id));
 		lb->remove(id);
@@ -2601,7 +2613,7 @@ int listbox_get_text(lua_State* L)
 {
 	TListBoxLua* lb = lua_cast<TListBoxLua>(L);
 	if (!lb) return 0;
-	const int id = luaL_checkinteger(L, 2) - 1;
+	const int id = (int)luaL_checkinteger(L, 2) - 1;
 	lua_pushwstring(L, lb->get_text(id));
 	return 1;
 }
@@ -2611,7 +2623,7 @@ int listbox_get_data(lua_State* L)
 {
 	TListBoxLua* lb = lua_cast<TListBoxLua>(L);
 	if (!lb) return 0;
-	const int id = luaL_checkinteger(L, 2) - 1;
+	const int id = (int)luaL_checkinteger(L, 2) - 1;
 	if (int data = lb->get_data(id))
 	{
 		//lua_rawgeti(L, LUA_REGISTRYINDEX, data);
@@ -2655,7 +2667,7 @@ int listbox_selection(lua_State* L)
 		lua_pushinteger(L, (lua_Integer)lb->selected() + 1);
 		return 1;
 	}
-	lb->selected(luaL_checkinteger(L, 2) - 1);
+	lb->selected((int)luaL_checkinteger(L, 2) - 1);
 	return 0;
 }
 
@@ -2711,7 +2723,7 @@ int window_on_scroll(lua_State* L)
 // wnd:on_timer(function, delay)
 int window_on_timer(lua_State* L)
 {
-	if (LuaWindow* cw = lua_cast<LuaWindow>(L)) cw->set_on_timer(luaL_optnumber(L, 3, 1) * 1000);
+	if (LuaWindow* cw = lua_cast<LuaWindow>(L)) cw->set_on_timer((int)luaL_optinteger(L, 3, 1) * (int)luaL_optinteger(L, 4, 1000));
 	return 0;
 }
 
@@ -2823,7 +2835,7 @@ int do_cbox_insert_string(lua_State* L)
 {
 	auto cbox = check_combo(L);
 	if (!cbox) return 0;
-	int id = luaL_checkinteger(L, 2);
+	int id = (int)luaL_checkinteger(L, 2);
 	auto text = StringFromUTF8(luaL_checkstring(L, 3));
 	cbox->insert_string(id, text.c_str());
 	if (!lua_isnil(L, 4))
@@ -2841,7 +2853,7 @@ int do_cbox_find_string(lua_State* L)
 	auto cbox = check_combo(L);
 	if (!cbox) return 0;
 	auto text = StringFromUTF8(luaL_checkstring(L, 2));
-	int start_pos = luaL_optinteger(L, 3, -1);
+	int start_pos = (int)luaL_optinteger(L, 3, -1);
 	int idx = cbox->find_string(start_pos, text.c_str());
 	lua_pushinteger(L, idx);
 	return 1;
@@ -2851,7 +2863,7 @@ int do_cbox_remove(lua_State* L)
 {
 	auto cbox = check_combo(L);
 	if (!cbox) return 0;
-	int idx = luaL_checkinteger(L, 2);
+	int idx = (int)luaL_checkinteger(L, 2);
 	lua_reg_release(L, cbox->get_data(idx));
 	lua_pushinteger(L, cbox->remove_item(idx));
 	return 1;
@@ -2873,13 +2885,13 @@ int do_cbox_get_data(lua_State* L)
 
 int do_cbox_set_items_h(lua_State* L)
 {
-	if (auto cbox = check_combo(L))	cbox->set_height(luaL_checkinteger(L, 2));
+	if (auto cbox = check_combo(L))	cbox->set_height((int)luaL_checkinteger(L, 2));
 	return 0;
 }
 
 int do_cbox_setcursel(lua_State* L)
 {
-	if (auto cbox = check_combo(L)) cbox->set_cursel(luaL_checkinteger(L, 2));
+	if (auto cbox = check_combo(L)) cbox->set_cursel((int)luaL_checkinteger(L, 2));
 	return 0;
 }
 
@@ -2901,7 +2913,7 @@ int do_cbox_get_item_text(lua_State* L)
 {
 	auto cbox = check_combo(L);
 	if (!cbox) return 0;
-	const int idx = luaL_checkinteger(L, 2);
+	int idx = (int)luaL_checkinteger(L, 2);
 	const std::wstring str = cbox->get_item_text(idx);
 	lua_pushwstring(L, str);
 	return 1;
@@ -2930,12 +2942,12 @@ int do_set_tooltip(lua_State* L)
 {
 	if (TEventWindow* form = lua_cast<TEventWindow>(L))
 	{
-		int id = luaL_checkinteger(L, 2);
+		int id = (int)luaL_checkinteger(L, 2);
 		auto text = StringFromUTF8(luaL_checkstring(L, 3));
 		auto caption = StringFromUTF8(luaL_optstring(L, 4, nullptr));
 		bool baloon = optboolean(L, 5);
 		bool close_btn = optboolean(L, 6);
-		unsigned int icon = luaL_optinteger(L, 7, 0);
+		int icon = (int)luaL_optinteger(L, 7, 0);
 		form->set_tooltip(id, text.c_str(), caption.c_str(), baloon, close_btn, icon);
 	}
 	return 0;
@@ -2974,7 +2986,7 @@ int do_set_transparent(lua_State* L)
 {
 	TEventWindow* form = lua_cast<TEventWindow>(L);
 	if (!form) return 0;
-	const int percent = luaL_optinteger(L, 2, 255);
+	int percent = (int)luaL_optinteger(L, 2, 255);
 	form->set_transparent(std::clamp(percent, 0, 255));
 	return 0;
 }
@@ -2986,7 +2998,7 @@ int do_statusbar(lua_State* L)
 {
 	TEventWindow* form = lua_cast<TEventWindow>(L);
 	if (!form) return 0;
-	const int nbParts = lua_gettop(L) - 1;
+	int nbParts = (int)lua_gettop(L) - 1;
 	auto parts = std::make_unique<int[]>(nbParts);
 	for (int idx = 0; idx < nbParts; idx++)
 		parts[idx] = static_cast<int>(luaL_checkinteger(L, idx + 2));
@@ -2999,7 +3011,7 @@ int do_status_setpart(lua_State* L)
 {
 	TEventWindow* form = lua_cast<TEventWindow>(L);
 	if (!form) return 0;
-	int part_id = luaL_checkinteger(L, 2);
+	int part_id = (int)luaL_checkinteger(L, 2);
 	auto text = StringFromUTF8(luaL_checkstring(L, 3));
 	form->set_statusbar_text(part_id, text.c_str());
 	return 0;
@@ -3019,13 +3031,13 @@ int do_status_bkcolor(lua_State* L)
 
 int do_set_progress_pos(lua_State* L)
 {
-	if (auto pc = lua_cast<TProgressControl>(L)) pc->set_pos(luaL_checkinteger(L, 2));
+	if (auto pc = lua_cast<TProgressControl>(L)) pc->set_pos((int)luaL_checkinteger(L, 2));
 	return 0;
 }
 
 int do_set_progress_range(lua_State* L)
 {
-	if (auto pc = lua_cast<TProgressControl>(L)) pc->set_range(luaL_checkinteger(L, 2), luaL_checkinteger(L, 3));
+	if (auto pc = lua_cast<TProgressControl>(L)) pc->set_range((int)luaL_checkinteger(L, 2), (int)luaL_checkinteger(L, 3));
 	return 0;
 }
 
@@ -3043,24 +3055,17 @@ int do_get_progress_range(lua_State* L)
 
 int do_progress_go(lua_State* L)
 {
-	if (auto pc = lua_cast<TProgressControl>(L))	pc->go();
+	if (auto pc = lua_cast<TProgressControl>(L)) pc->go();
 	return 0;
 }
 
 int do_progress_step(lua_State* L)
 {
-	if (auto pc = lua_cast<TProgressControl>(L))	pc->set_step(luaL_checkinteger(L, 2));
+	if (auto pc = lua_cast<TProgressControl>(L)) pc->set_step((int)luaL_checkinteger(L, 2));
 	return 0;
 }
 
 ////////////////////////////////////////////////////////////////////
-
-int do_log(lua_State* L)
-{
-	const char* text = luaL_checkstring(L, 1);
-	log_add(text);
-	return 0;
-}
 
 // local success = gui.create_link('target', 'path_to_link_file', 'workdir', 'description')
 int do_create_link(lua_State* L)
@@ -3082,7 +3087,7 @@ int do_create_link(lua_State* L)
 // local path = gui.get_folder(idx)
 int do_get_shell_folder(lua_State* L)
 {
-	int folder_id = luaL_checkinteger(L, 1);
+	int folder_id = (int)luaL_checkinteger(L, 1);
 	std::wstring res = GetKnownFolder(folder_id);
 	lua_pushwstring(L, res);
 	return 1;
@@ -3109,16 +3114,15 @@ int add_tabbar(lua_State* L)
 {
 	TEventWindow* form = lua_cast<TEventWindow>(L);
 	if (!form) return 0;
-	const char* sTop = "top";
-	std::string align = luaL_optstring(L, 2, sTop);
 	TTabControlLua* pTab = new TTabControlLua(form);
-	Alignment al = (align == sTop) ? Alignment::alTop : Alignment::alBottom;
+	Alignment al = to_align(luaL_optstring(L, 2, "top"));
+	if (al == Alignment::alNone || al == Alignment::alClient) al = Alignment::alTop;
 	pTab->align(al);
 	form->add(pTab);
 	return wrap_window(L, pTab);
 }
 
-// child:set_align([sAlign = "client"][, nSize = 100])
+// child:set_align([sAlign = "client"][, nSize = 100][,bSplitter = false])
 int do_set_align(lua_State* L)
 {
 	WinWrap* wrp = reinterpret_cast<WinWrap*>(lua_touserdata(L, 1));
@@ -3129,22 +3133,15 @@ int do_set_align(lua_State* L)
 	}
 	if (TWin* child = dynamic_cast<TWin*>(wrp->window))
 	{
-		std::string align = luaL_optstring(L, 2, "client");
-		const int sz = luaL_optnumber(L, 3, 100);
-		//child->set_parent(p);
-		Alignment al = Alignment::alClient;
-		if (align == "top")
-			al = Alignment::alTop;
-		else if (align == "bottom")
-			al = Alignment::alBottom;
-		else if (align == "none")
-			al = Alignment::alNone;
-		else if (align == "left")
-			al = Alignment::alLeft;
-		else if (align == "right")
-			al = Alignment::alRight;
+		const Alignment al = to_align(luaL_optstring(L, 2, "client"));
+		int sz = (int)luaL_optnumber(L, 3, 100);
 		child->align(al, sz);
 		TEventWindow* form = child->get_parent_win();
+		if (!form)
+		{
+			throw_error(L, "There is no parent for window");
+			return 0;
+		}
 		form->remove(child);
 		if (al == Alignment::alClient)
 			form->set_client(child);
@@ -3155,7 +3152,7 @@ int do_set_align(lua_State* L)
 		{
 			form->remove(wrp->data);
 			//wrp->data->hide();
-			wrp->data->set_parent();
+			wrp->data->set_parent_win();
 			wrp->data->close();
 			delete wrp->data;
 			wrp->data = nullptr;
@@ -3163,7 +3160,6 @@ int do_set_align(lua_State* L)
 		if (al != Alignment::alClient && al != Alignment::alNone && optboolean(L, 4))
 		{
 			TSplitter* split = new TSplitter(form, child);
-			form->add(split);
 			wrp->data = split;
 		}
 	}
@@ -3172,12 +3168,40 @@ int do_set_align(lua_State* L)
 	return 0;
 }
 
+int do_align(lua_State* L)
+{
+	TWin* pWin = window_arg(L);
+	if (!pWin) return 0;
+	switch (pWin->align())
+	{
+	case Alignment::alTop:
+		lua_pushstring(L, "top");
+		break;
+	case Alignment::alLeft:
+		lua_pushstring(L, "left");
+		break;
+	case Alignment::alRight:
+		lua_pushstring(L, "right");
+		break;
+	case Alignment::alClient:
+		lua_pushstring(L, "client");
+		break;
+	case Alignment::alBottom:
+		lua_pushstring(L, "bottom");
+		break;
+	case Alignment::alNone:
+	default:
+		lua_pushstring(L, "none");
+	}
+	return 1;
+}
+
 // parent:add_tree( style )
 int add_tree(lua_State* L)
 {
 	TEventWindow* form = lua_cast<TEventWindow>(L);
 	if (!form) return 0;
-	DWORD style = luaL_optinteger(L, 2, 0x2); // stack: parent, style
+	DWORD style = (DWORD)luaL_optinteger(L, 2, 0x2); // stack: parent, style
 	TTreeViewLua* pTree = new TTreeViewLua(form, style);
 	form->add(pTree);
 	return wrap_window(L, pTree);
@@ -3188,7 +3212,7 @@ int add_label(lua_State* L)
 {
 	TEventWindow* form = lua_cast<TEventWindow>(L);
 	if (!form) return 0;
-	DWORD label_style = luaL_optinteger(L, 2, 0x1);
+	DWORD label_style = (DWORD)luaL_optinteger(L, 2, 0x1);
 	auto caption = StringFromUTF8(luaL_optstring(L, 3, nullptr));
 	TLabel* pLabel = new TLabel(form, label_style, caption.c_str());
 	return wrap_window(L, pLabel);
@@ -3221,7 +3245,7 @@ int add_groupbox(lua_State* L)
 	TEventWindow* form = lua_cast<TEventWindow>(L);
 	if (!form) return 0;
 	auto caption = StringFromUTF8(luaL_optstring(L, 2, nullptr));
-	TGroupBox* pGrBox = new TGroupBox(form, caption.c_str(), luaL_optinteger(L, 3, 0));
+	TGroupBox* pGrBox = new TGroupBox(form, caption.c_str(), (DWORD)luaL_optinteger(L, 3, 0));
 	return wrap_window(L, pGrBox);
 }
 
@@ -3244,7 +3268,7 @@ int add_trackbar(lua_State* L)
 {
 	TEventWindow* form = lua_cast<TEventWindow>(L);
 	if (!form) return 0;
-	DWORD style = luaL_optinteger(L, 2, 0);
+	DWORD style = (DWORD)luaL_optinteger(L, 2, 0);
 	return wrap_window(L, new TTrackBar(form, style));
 }
 
@@ -3274,7 +3298,7 @@ int add_editbox(lua_State* L)
 	TEventWindow* form = lua_cast<TEventWindow>(L);
 	if (!form) return 0;
 	auto caption = StringFromUTF8(luaL_optstring(L, 2, nullptr));
-	DWORD style = luaL_optinteger(L, 3, 0);
+	DWORD style = (DWORD)luaL_optinteger(L, 3, 0);
 	return wrap_window(L, new TEdit(form, caption.c_str(), style));
 }
 
@@ -3302,7 +3326,7 @@ int add_combobox(lua_State* L)
 {
 	TEventWindow* form = lua_cast<TEventWindow>(L);
 	if (!form) return 0;
-	DWORD style = luaL_optinteger(L, 2, CBS_DROPDOWN | CBS_AUTOHSCROLL);
+	DWORD style = (DWORD)luaL_optinteger(L, 2, CBS_DROPDOWN | CBS_AUTOHSCROLL);
 	return wrap_window(L, new TComboBox(form, style));
 }
 
@@ -3347,7 +3371,7 @@ int add_updown(lua_State* L)
 		luaL_error(L, "2nd arg: There is no buddy window for updown control 'gui.do_updown'");
 		return 0;
 	}
-	DWORD style = luaL_optinteger(L, 3, 0);
+	DWORD style = (DWORD)luaL_optinteger(L, 3, 0);
 	TUpDownLua* pUDN = new TUpDownLua(form, buddy_wnd, style);
 	form->add(pUDN);
 	return wrap_window(L, pUDN);
@@ -3365,7 +3389,7 @@ int updown_on_updown(lua_State* L)
 // ud:set_current(int)
 int updown_set_current(lua_State* L)
 {
-	if (TUpDownLua* lc = check_udc(L)) lc->set_current(luaL_checkinteger(L, 2));
+	if (TUpDownLua* lc = check_udc(L)) lc->set_current((int)luaL_checkinteger(L, 2));
 	return 0;
 }
 
@@ -3380,23 +3404,44 @@ int updown_get_current(lua_State* L)
 
 int updown_set_range(lua_State* L)
 {
-	if (TUpDownLua* lc = check_udc(L)) lc->set_range(luaL_checkinteger(L, 2), luaL_checkinteger(L, 3));
+	if (TUpDownLua* lc = check_udc(L)) lc->set_range((int)luaL_checkinteger(L, 2), (int)luaL_checkinteger(L, 3));
 	return 0;
+}
+
+////////////////////////////////////////////////////////////////////
+// wnd:add_panel( sAlign = "client", nSize = 100, bsplitted = false )
+int add_panel(lua_State* L)
+{
+	TEventWindow* form = ew_arg(L);
+	if (!form) return 0;
+	const Alignment align = to_align(luaL_optstring(L, 2, "client"));
+	const int size = static_cast<int>(luaL_optinteger(L, 3, 100));
+	PanelWindow* panel = new PanelWindow();
+	panel->align(align, size);
+	panel->set_parent_win(form);
+	if (align == Alignment::alClient)
+		form->set_client(panel);
+	else
+		form->add(panel);
+ 	TSplitter* split{};
+	if (align != Alignment::alClient && align != Alignment::alNone && optboolean(L, 4))
+	{
+		split = new TSplitter(form, panel);
+	}
+	return wrap_window(L, panel, split);
 }
 
 ////////////////////////////////////////////////////////////////////
 
 // wnd:add_tooltip( ctrlID, bBaloonStyle )
 int add_tooltip(lua_State* L)
-{
-	if (TEventWindow* form = dynamic_cast<TEventWindow*>(window_arg(L)))
-	{
-		int id = luaL_checkinteger(L, 2);
-		bool isBaloon = optboolean(L, 3);
-		new_tooltip(L, form->handle(), id, isBaloon);
-		return 1;
-	}
-	return 0;
+{	
+	TEventWindow* form = ew_arg(L);
+	if (!form) return 0;
+	int id = (int)luaL_checkinteger(L, 2);
+	bool isBaloon = optboolean(L, 3);
+	new_tooltip(L, form->handle(), id, isBaloon);
+	return 1;
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -3432,6 +3477,16 @@ int do_command(lua_State* L)
 
 ////////////////////////////////////////////////////////////////////
 
+int do_splitter_color(lua_State* L)
+{
+	SplitterColor = lua_optColor(L);
+	shake_scite_descendants();
+	if (extra_window) extra_window->invalidate();
+	return 0;
+}
+
+////////////////////////////////////////////////////////////////////
+
 static const luaL_Reg gui[] =
 {
 #ifdef _DEBUG
@@ -3461,6 +3516,7 @@ static const luaL_Reg gui[] =
 	{ "run_cmd",		do_command	 			},
 	{ "ini_file",		new_inifile 			},
 	{ "bitmap",			new_bitmap	 			},
+	{ "splitter_color",	do_splitter_color		},
 
 	// windows
 	{ "scite_window",	do_get_scite_window		},
@@ -3486,6 +3542,8 @@ static const luaL_Reg window_methods[] =
 	{ "update",				window_update		},
 	{ "invalidate",			window_invalidate	},
 	{ "set_focus",			window_set_focus	},
+	{ "to_top",				window_to_top		},
+	{ "set_fore",			window_set_fore		},
 	{ "position",			window_position		},
 	{ "center_h",			window_center_h		},
 	{ "center_v",			window_center_v		},
@@ -3493,12 +3551,9 @@ static const luaL_Reg window_methods[] =
 	{ "resize",				window_resize		},
 	{ "bounds",				window_get_bounds	},
 	{ "client",				window_client		},
-	{ "add",				window_add			},
 	{ "remove_child",		window_remove		},
 	{ "context_menu",		window_context_menu	},
 	{ "main_menu",			window_main_menu	},
-	//{ "append_popupmenu",	append_popupmenu	},
-	//{ "delete_popupmenu",	delete_popupmenu	},
 	{ "statusbar",			do_statusbar		},
 	{ "status_setpart",		do_status_setpart	},
 	{ "status_bkcolor",		do_status_bkcolor	},
@@ -3533,7 +3588,8 @@ static const luaL_Reg window_methods[] =
 	// tabbar
 	{ "add_tab",			tabbar_add			},
 	{ "select_tab",			tabbar_select		},
-	{ "tab_fixedwidth",		tabbar_fixedwidth	},
+	//{ "tab_fixedwidth",		tabbar_fixedwidth	},
+	{ "tab_style",			tabbar_tabstyle		},
 	//{ "tab_set_item_size",	tabbar_set_item_size },
 	//{ "tab_rowcount",		tabbar_rowcount	},
 
@@ -3651,10 +3707,12 @@ static const luaL_Reg window_methods[] =
 	{ "add_combobox",	add_combobox 	},
 	{ "add_link",		add_link 		},
 	{ "add_updown",		add_updown 		},
+	{ "add_panel",		add_panel 		},
 
 	// utils
 	{ "add_tooltip",	add_tooltip		},
 	{ "set_align",		do_set_align 	},
+	{ "align",			do_align		},
 
 	{ NULL, NULL },
 };
@@ -3673,7 +3731,7 @@ void destroy_windows()
 	if (extra_window)
 	{
 		extra_window->hide();
-		extra_window->set_parent();
+		extra_window->set_parent_win();
 		extra_window->close();
 		// log_add("destroy extra_window");
 		delete extra_window;
@@ -3682,7 +3740,7 @@ void destroy_windows()
 	if (extra_window_splitter)
 	{
 		extra_window_splitter->hide();
-		extra_window_splitter->set_parent();
+		extra_window_splitter->set_parent_win();
 		extra_window_splitter->close();
 		// log_add("destroy extra_window_splitter");
 		delete extra_window_splitter;

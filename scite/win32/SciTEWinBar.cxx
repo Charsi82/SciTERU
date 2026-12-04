@@ -37,8 +37,8 @@
 #include "SciTEWin.h"
 #include "WinBasics.h"
 #ifdef RB_TABTOP
-int toptab_h = 0;
-COLORREF toptab_clr = 0;
+int toptab_h{};
+COLORREF toptab_clr{};
 #endif // RB_TABTOP
 
 /**
@@ -834,8 +834,8 @@ LRESULT CALLBACK TabWndProc(HWND hWnd, UINT iMessage, WPARAM wParam, LPARAM lPar
 
 #ifdef RB_TAB_DB_CLICK
 		//!-start-[close_on_dbl_clk]
-		case WM_LBUTTONDBLCLK:
-		{
+	case WM_LBUTTONDBLCLK: {
+			// Check if on tab bar
 			const GUI::Point pt = PointFromLong(lParam);
 			const int tab = TabAtPoint(hWnd, pt);
 			if (tab >= 0) {
@@ -857,27 +857,22 @@ LRESULT CALLBACK TabWndProc(HWND hWnd, UINT iMessage, WPARAM wParam, LPARAM lPar
 		break;
 
 #ifdef RB_TABMA
-		case WM_MOUSEWHEEL:
-		{
+		case WM_MOUSEWHEEL: {
 			const bool dir = (short)HIWORD(wParam) > 0;
-			if ((wParam & MK_CONTROL) && (wParam & MK_SHIFT))
-			{
+			if ((wParam & MK_CONTROL) && (wParam & MK_SHIFT)) {
 				::SendMessage(::GetParent(hWnd), WM_COMMAND, dir ? IDM_BUFFER : (IDM_BUFFER + TabCtrl_GetItemCount(hWnd) - 1), 0);
 			}
-			else if ((wParam & MK_SHIFT) && !bDragBegin)
-			{
+			else if ((wParam & MK_SHIFT) && !bDragBegin) {
 				::SendMessage(::GetParent(hWnd), WM_COMMAND, dir ? IDM_MOVETABLEFT : IDM_MOVETABRIGHT, 0);
 			}
-			else if ((wParam & MK_CONTROL) && !bDragBegin)
-			{
+			else if ((wParam & MK_CONTROL) && !bDragBegin) {
 				::SendMessage(::GetParent(hWnd), WM_COMMAND, dir ? IDM_PREVFILE : IDM_NEXTFILE, 0);
 			}
 		}
 		break;
 #endif // RB_TABMA
 
-		case WM_LBUTTONUP:
-		{
+	case WM_LBUTTONUP: {
 			iLastClickTab = -1;
 			if (bDragBegin) {
 				if (hwndLastFocus) ::SetFocus(hwndLastFocus);
@@ -949,19 +944,17 @@ LRESULT CALLBACK TabWndProc(HWND hWnd, UINT iMessage, WPARAM wParam, LPARAM lPar
 			if (toptab_h) {
 				RECT tabrc{};
 				TabCtrl_GetItemRect(hWnd, TabCtrl_GetCurSel(hWnd), &tabrc); // rect of selected tab
-				HDC hDC = ::GetDC(hWnd);
-				if (hDC) {
+				if (GdiDC dc(hWnd); dc) {
 					if (toptab_h > 0)
 						tabrc.bottom = tabrc.top + toptab_h;
 					else
 						tabrc.top = tabrc.bottom + toptab_h;
-					const COLORREF colourNearest = ::GetNearestColor(hDC, toptab_clr); // orange
+					const COLORREF colourNearest = ::GetNearestColor(dc.get(), toptab_clr); // orange
 					HBRUSH brush = ::CreateSolidBrush(colourNearest);
-					HBRUSH brushOld = SelectBrush(hDC, brush);
-					::FillRect(hDC, &tabrc, brush);
-					SelectBrush(hDC, brushOld);
+					HBRUSH brushOld = SelectBrush(dc.get(), brush);
+					::FillRect(dc.get(), &tabrc, brush);
+					SelectBrush(dc.get(), brushOld);
 					DeleteBrush(brush);
-					::ReleaseDC(hWnd, hDC);
 				}
 			}
 #endif // RB_TABTOP

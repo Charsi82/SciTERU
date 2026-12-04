@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 class twBitMap
 {
@@ -13,8 +13,8 @@ public:
 	twBitMap(size_t _w, size_t _h);
 	static const char* classname() { return "twBitMap"; }
 	UINT getBytesPerPixel() const { return bytesPerPixel; }
-	size_t width() const { return w; }
-	size_t height() const { return h; }
+	int width() const { return static_cast<int>(w); }
+	int height() const { return static_cast<int>(h); }
 	void reset(size_t _w, size_t _h);
 	void set_pixel(size_t _w, size_t _h, COLORREF color);
 	COLORREF get_pixel(size_t x, size_t y) const;

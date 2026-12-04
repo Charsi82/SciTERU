@@ -8,8 +8,7 @@
 #include "SciTE_RB_defs.h"
 #ifdef RB_LEXER_ABAP
 #include <stdlib.h>
-#include <string.h>
-#include <ctype.h>
+#include <string>
 #include <stdio.h>
 #include <stdarg.h>
 #include <assert.h>
@@ -32,18 +31,18 @@
 using namespace Lexilla;
 namespace {
 constexpr bool IsAWordChar(int ch) noexcept  {
-	return (ch < 0x80) && (isalnum(ch) || ch == '_' || ch == '-');
+	return (ch < 0x80) && (IsAlphaNumeric(ch) || ch == '_' || ch == '-');
 }
 
 constexpr bool IsAWordStart(int ch) noexcept {
-	return (ch < 0x80) && (isalpha(ch) || ch == '_');
+	return (ch < 0x80) && (IsUpperOrLowerCase(ch) || ch == '_');
 }
 
 constexpr bool IsANumberChar(int ch) noexcept {
 	// Not exactly following number definition (several dots are seen as OK, etc.)
 	// but probably enough in most cases.
 	return (ch < 0x80) &&
-	        (isdigit(ch) || toupper(ch) == 'E' || ch == '-' || ch == '+');
+	        (IsADigit(ch) || MakeUpperCase(ch) == 'E' || ch == '-' || ch == '+');
 }
 
 constexpr bool IsSpace(int ch) noexcept {

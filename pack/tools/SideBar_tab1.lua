@@ -12,31 +12,22 @@ return function(tabs, panel_width, colorback, colorfore)
 	if list_func_height <= 0 then list_func_height = 200 end
 
 	-- function list
-	-- local list_func = gui.list(true)
-	-- tab1:add(list_func, "top", list_func_height, true)
 	local list_func = tab1:add_list(true)
 	list_func:set_align("top", list_func_height, true)
 	list_func:add_column(L'Functions', 600)
 	if colorback then list_func:set_list_colour(colorfore, colorback) end
 
-	local tab11 = gui.panel(panel_width)
-	tab1:client(tab11)
-
-	local lbl = tab11:add_label(0x4) -- black sepatator
-	lbl:set_align("top", 2)
-	local lbl = tab11:add_label(0x0, L'Bookmarks')
+	local tab11 = tab1:add_panel()
+	-- local lbl = tab11:add_label(gui.style_label.BLACKRECT) -- black sepatator 
+	-- lbl:set_align("top", 2)
+	local lbl = tab11:add_label(gui.text_align.LEFT, L'Bookmarks') 
 	lbl:set_align("top", 16)
 	-- tree bookmarks
-	local tree_style = 0 + 0x0001 + 0x0002 + 0x0004 --  + 0x4000
-	+ 0x0800
-	-- local tree_bookmarks = gui.tree(tree_style)
-	-- tab11:client(tree_bookmarks)
+	local tree_styles = gui.style_tree
+	local tree_style = tree_styles.HASBUTTONS + tree_styles.HASLINES + tree_styles.LINESATROOT + tree_styles.INFOTIP
 	local tree_bookmarks = tab11:add_tree(tree_style)
-	-- tab11:add(tree_bookmarks, 'bottom', list_func_height)
 	tree_bookmarks:set_iconlib()
 	tree_bookmarks:set_align() -- set "client" align
-	-- function test_tree(...) print('ok', tree_bookmarks:tree_get_item_text(tree_bookmarks:tree_get_item_selected()),'ok') end
-	-- tree_bookmarks:context_menu({"test|test_tree"})
 
 	----------------------------------------------------------
 

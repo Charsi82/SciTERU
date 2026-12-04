@@ -1,4 +1,4 @@
-// TWL_CNTRLS.CPP
+﻿// TWL_CNTRLS.CPP
 // Steve Donovan, 2003
 // This is GPL'd software, and the usual disclaimers apply.
 // See LICENCE
@@ -31,23 +31,23 @@ namespace
 	{
 		return (HBITMAP)LoadImage(NULL, file, IMAGE_BITMAP, 0, 0, LR_LOADFROMFILE | LR_LOADTRANSPARENT);
 	}
-}
 
-auto load_icons_from(const wchar_t* path, bool bSmallIcon)
-{
-	const int nIconsize = bSmallIcon ? 16 : 32;
-	auto hImageList = ImageList_Create(nIconsize, nIconsize, ILC_COLOR32 | ILC_MASK, 0, 32);
-	ImageList_SetBkColor(hImageList, CLR_NONE);
-	const int icon_cnt = ExtractIconEx(path, -1, NULL, NULL, 1);
-	if (!icon_cnt) return std::make_tuple(0, hImageList);
-	std::vector<HICON> hIcon(icon_cnt);
-	ExtractIconEx(path, 0, NULL, hIcon.data(), icon_cnt);
-	for (auto item : hIcon)
+	auto load_icons_from(const wchar_t* path, bool bSmallIcon)
 	{
-		ImageList_AddIcon(hImageList, item);
-		DeleteObject(item);
+		const int nIconsize = bSmallIcon ? 16 : 32;
+		auto hImageList = ImageList_Create(nIconsize, nIconsize, ILC_COLOR32 | ILC_MASK, 0, 32);
+		ImageList_SetBkColor(hImageList, CLR_NONE);
+		const int icon_cnt = ExtractIconEx(path, -1, NULL, NULL, 1);
+		if (!icon_cnt) return std::make_tuple(0, hImageList);
+		std::vector<HICON> hIcon(icon_cnt);
+		ExtractIconEx(path, 0, NULL, hIcon.data(), icon_cnt);
+		for (auto item : hIcon)
+		{
+			ImageList_AddIcon(hImageList, item);
+			DeleteObject(item);
+		}
+		return std::make_tuple(icon_cnt, hImageList);
 	}
-	return std::make_tuple(icon_cnt, hImageList);
 }
 
 int THasIconWin::load_icons(const wchar_t* path, bool bSmallIcon)
@@ -89,6 +89,15 @@ void TControl::calc_size_imp()
 	SIZE p = dc.get_text_extent(tmp.c_str());
 	resize(static_cast<int>(1.05 * p.cx), static_cast<int>(1.05 * p.cy));
 }
+
+/*void TControl::set_font(TFont* fnt)
+{
+	if (m_font) delete m_font;
+	m_font = fnt;
+	calc_size();
+	if (m_font)
+		send_msg(WM_SETFONT, (WPARAM)m_font->handle(), (LPARAM)TRUE);
+}*/
 
 //////////////////////////////
 // EditControl
@@ -156,7 +165,7 @@ void TComboBox::reset()
 
 int TComboBox::add_string(const wchar_t* str)
 {
-	return send_msg(CB_ADDSTRING, 0, (LPARAM)str);
+	return (int)send_msg(CB_ADDSTRING, 0, (LPARAM)str);
 }
 
 void TComboBox::insert_string(int id, const wchar_t* str)
@@ -166,12 +175,12 @@ void TComboBox::insert_string(int id, const wchar_t* str)
 
 int TComboBox::remove_item(int id)
 {
-	return send_msg(CB_DELETESTRING, id);
+	return (int)send_msg(CB_DELETESTRING, id);
 }
 
 int TComboBox::find_string(int id, const wchar_t* str)
 {
-	return send_msg(CB_FINDSTRINGEXACT, id, (LPARAM)str);
+	return (int)send_msg(CB_FINDSTRINGEXACT, id, (LPARAM)str);
 }
 
 std::wstring TComboBox::get_item_text(int id)
@@ -189,7 +198,7 @@ void TComboBox::set_data(int id, int data)
 
 int TComboBox::get_data(int id)
 {
-	return send_msg(CB_GETITEMDATA, id);
+	return (int)send_msg(CB_GETITEMDATA, id);
 }
 
 void TComboBox::set_cursel(int id)
@@ -199,7 +208,7 @@ void TComboBox::set_cursel(int id)
 
 int TComboBox::get_cursel()
 {
-	return send_msg(CB_GETCURSEL);
+	return (int)send_msg(CB_GETCURSEL);
 }
 
 void TComboBox::set_height(int nsize)
@@ -209,7 +218,7 @@ void TComboBox::set_height(int nsize)
 
 int TComboBox::count()
 {
-	return send_msg(CB_GETCOUNT);
+	return (int)send_msg(CB_GETCOUNT);
 }
 
 //////////////////////////////////
@@ -239,7 +248,7 @@ void TButtonBase::check(int state)
 
 int TButtonBase::check() const
 {
-	return send_msg(BM_GETCHECK);
+	return (int)send_msg(BM_GETCHECK);
 }
 
 /////////////////////////////////////
@@ -260,7 +269,7 @@ void TButton::set_icon(const wchar_t* path, int icon_idx)
 {
 	if (HICON hIcon = load_icon(path, icon_idx))
 	{
-		DWORD style = GetWindowLongPtr(handle(), GWL_STYLE);
+		auto style = GetWindowLongPtr(handle(), GWL_STYLE);
 		SetWindowLongPtr(handle(), GWL_STYLE, style | BS_ICON);
 		send_msg(BM_SETIMAGE, IMAGE_ICON, (LPARAM)hIcon);
 		DeleteObject(hIcon);
@@ -271,7 +280,7 @@ void TButton::set_bitmap(const wchar_t* path)
 {
 	if (HBITMAP hBitmap = load_bitmap(path))
 	{
-		DWORD style = GetWindowLongPtr(handle(), GWL_STYLE);
+		auto style = GetWindowLongPtr(handle(), GWL_STYLE);
 		SetWindowLongPtr(handle(), GWL_STYLE, style | BS_ICON);
 		send_msg(BM_SETIMAGE, IMAGE_BITMAP, (LPARAM)hBitmap);
 		DeleteObject(hBitmap);
@@ -372,7 +381,7 @@ void TListBox::set_data(int i, int data)
 
 int TListBox::get_data(int i)
 {
-	return send_msg(LB_GETITEMDATA, (WPARAM)i);
+	return (int)send_msg(LB_GETITEMDATA, (WPARAM)i);
 }
 
 void TListBox::insert(int i, const wchar_t* str)
@@ -396,9 +405,9 @@ void TListBox::clear()
 //	send_msg(WM_SETREDRAW, (WPARAM)(on ? TRUE : FALSE));
 //}
 
-int  TListBox::count()
+int TListBox::count()
 {
-	return send_msg(LB_GETCOUNT);
+	return (int)send_msg(LB_GETCOUNT);
 }
 
 void TListBox::selected(int idx)
@@ -406,9 +415,9 @@ void TListBox::selected(int idx)
 	send_msg(LB_SETCURSEL, (WPARAM)idx);
 }
 
-int  TListBox::selected() const
+int TListBox::selected() const
 {
-	return send_msg(LB_GETCURSEL);
+	return (int)send_msg(LB_GETCURSEL);
 }
 
 std::wstring TListBox::get_text(int idx)
@@ -420,7 +429,7 @@ std::wstring TListBox::get_text(int idx)
 
 size_t TListBox::get_textlen(int idx)
 {
-	return send_msg(LB_GETTEXTLEN, idx);
+	return (int)send_msg(LB_GETTEXTLEN, idx);
 }
 
 //////////////////////////////////////////
@@ -441,12 +450,12 @@ void TTrackBar::sel_start(int lStart)
 
 int TTrackBar::sel_start() const // returns starting pos of current selection
 {
-	return send_msg(TBM_GETSELSTART);
+	return (int)send_msg(TBM_GETSELSTART);
 }
 
 int TTrackBar::sel_end() const// returns end pos
 {
-	return send_msg(TBM_GETSELEND);
+	return (int)send_msg(TBM_GETSELEND);
 }
 
 void TTrackBar::sel_clear()
@@ -456,7 +465,7 @@ void TTrackBar::sel_clear()
 
 int TTrackBar::pos()
 {
-	return send_msg(TBM_GETPOS);
+	return (int)send_msg(TBM_GETPOS);
 }
 
 void TTrackBar::pos(int lPos)

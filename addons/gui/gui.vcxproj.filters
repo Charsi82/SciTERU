@@ -26,7 +26,7 @@
     <ClInclude Include="src\luabinder.hpp">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="src\Twl.hpp">
+    <ClInclude Include="src\twl.hpp">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="src\twl_cntrls.hpp">

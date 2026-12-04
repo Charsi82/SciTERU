@@ -1,9 +1,9 @@
-#include <windows.h>
+﻿#include <windows.h>
 #include <string>
 #include <fstream>
 #include <format>
 
-//#define GUILIB_LOG_ON
+#define GUILIB_LOG_ON
 #if defined(GUILIB_LOG_ON) || defined(_DEBUG)
 namespace
 {
@@ -11,10 +11,10 @@ namespace
 	{
 		std::ofstream outf;
 		void output(const char* txt);
-		Log();
-		~Log();
 
 	public:
+		Log();
+		~Log();
 		void add(const char* txt);
 	};
 

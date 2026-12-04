@@ -5,8 +5,11 @@ SciTE Ru-Board additions defines
 //-------------------------------------------------------------------------
 
 // [BatchLexerImprovement]
-// исправляет раскраску скобок и добавляет фолдинг в лексер batch
+// добавляет фолдинг в лексере batch
 #define RB_LEX_BATCH_FOLD
+
+// исправляет раскраску операторов в лексере batch
+#define RB_LEX_BATCH_COLORS
 
 // добавляет в лексер batch	лексические классы SCE_BAT_ENVIRONMENT SCE_BAT_EXPANSION SCE_BAT_CLABEL
 #define RB_LEX_BATCH_EXP
@@ -310,7 +313,7 @@ SciTE Ru-Board additions defines
 // обработка скроллинга при курсоре над панелью вкладок
 #define RB_TABMA
 
-// альтернативная иконка главного окна просле 354-го дня года (SciTExmas.ico)
+// альтернативная иконка главного окна после 354-го дня года (SciTExmas.ico)
 #define RB_DOY
 
 // [clear_before_execute]
@@ -330,7 +333,7 @@ SciTE Ru-Board additions defines
 #define RB_HFS
 
 // автопрокрутка экрана с сохранением положения активной строки
-#define RB_MCIVEX
+#define RB_MOVETOCARET
 
 // всплывающая подсказка для кнопок пользовательской панели
 #define RB_USBTT

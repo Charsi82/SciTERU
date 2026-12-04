@@ -1,4 +1,5 @@
 -- RB checker of changes
+require 'gui'
 local path = debug.getinfo(1).source:match("@?(.*\\)") --[[E:\scite555]]
 local res = {}
 local start_pos = #path + 2

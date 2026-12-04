@@ -1,14 +1,14 @@
-Example.js пример и описание всех доступных методов SciTE Helper
-Example.vbs пример и описание всех доступных методов SciTE Helper
+Example.js РїСЂРёРјРµСЂ Рё РѕРїРёСЃР°РЅРёРµ РІСЃРµС… РґРѕСЃС‚СѓРїРЅС‹С… РјРµС‚РѕРґРѕРІ SciTE Helper
+Example.vbs РїСЂРёРјРµСЂ Рё РѕРїРёСЃР°РЅРёРµ РІСЃРµС… РґРѕСЃС‚СѓРїРЅС‹С… РјРµС‚РѕРґРѕРІ SciTE Helper
 SciTE.dll SciTE Helper
 Setup.vbs Install and Remove Register SciTE Helper
 SciTE.Helper.html Documentation
-SciTE.Helper_rus.html Документация
-descript.ion В этом файле хранятся комментарии
+SciTE.Helper_rus.html Р”РѕРєСѓРјРµРЅС‚Р°С†РёСЏ
+descript.ion Р’ СЌС‚РѕРј С„Р°Р№Р»Рµ С…СЂР°РЅСЏС‚СЃСЏ РєРѕРјРјРµРЅС‚Р°СЂРёРё
 
 gen_python_3_api.py
-Скрипт генерации python3.api и python3_keywords.properties
-Использование: копируем его в папку с python.exe и запускаем.
-В ней же забираем сформированные скриптом файлы и копируем
-python3.api в api\python3.api
-python3_keywords.properties в languages\python3_keywords.properties
+РЎРєСЂРёРїС‚ РіРµРЅРµСЂР°С†РёРё python3.api Рё python3_keywords.properties
+РСЃРїРѕР»СЊР·РѕРІР°РЅРёРµ: РєРѕРїРёСЂСѓРµРј РµРіРѕ РІ РїР°РїРєСѓ СЃ python.exe Рё Р·Р°РїСѓСЃРєР°РµРј.
+Р’ РЅРµР№ Р¶Рµ Р·Р°Р±РёСЂР°РµРј СЃС„РѕСЂРјРёСЂРѕРІР°РЅРЅС‹Рµ СЃРєСЂРёРїС‚РѕРј С„Р°Р№Р»С‹ Рё РєРѕРїРёСЂСѓРµРј
+python3.api РІ api\python3.api
+python3_keywords.properties РІ languages\python3_keywords.properties

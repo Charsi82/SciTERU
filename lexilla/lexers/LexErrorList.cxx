@@ -1,4 +1,4 @@
-// Scintilla source code edit control
+﻿// Scintilla source code edit control
 /** @file LexErrorList.cxx
  ** Lexer for error lists. Used for the output pane in SciTE.
  **/
@@ -153,6 +153,8 @@ public:
 		return osErrorList.DescribeWordListSets();
 	}
 
+	void ColouriseLine(const std::string &lineBuffer, Sci_PositionU endPos, LexAccessor &styler) const;
+
 	void SCI_METHOD Lex(Sci_PositionU startPos, Sci_Position length, int initStyle, IDocument *pAccess) override;
 
 	static ILexer5 *LexerFactoryErrorList() {
@@ -165,11 +167,6 @@ Sci_Position SCI_METHOD LexerErrorList::PropertySet(const char *key, const char 
 		return 0;
 	}
 	return -1;
-}
-
-constexpr bool StartsWith(std::string_view haystack, std::string_view needle) noexcept {
-	return (needle.length() <= haystack.length()) &&
-		(haystack.substr(0, needle.length()) == needle);
 }
 
 constexpr bool Contains(std::string_view text, std::string_view a) noexcept {
@@ -193,11 +190,6 @@ constexpr bool Is0To9(char ch) noexcept {
 
 constexpr bool Is1To9(char ch) noexcept {
 	return (ch >= '1') && (ch <= '9');
-}
-
-bool AtEOL(Accessor &styler, Sci_Position i) {
-	return (styler[i] == '\n') ||
-	       ((styler[i] == '\r') && (styler.SafeGetCharAt(i + 1) != '\n'));
 }
 
 std::string_view LetterPrefix(std::string_view sv) noexcept {
@@ -251,13 +243,13 @@ int RecogniseErrorListLine(std::string_view lineBuffer, Sci_Position &startValue
 	case '!':
 		return SCE_ERR_DIFF_CHANGED;
 	case '+':
-		if (StartsWith(lineBuffer, "+++ ")) {
+		if (lineBuffer.starts_with("+++ ")) {
 			return SCE_ERR_DIFF_MESSAGE;
 		} else {
 			return SCE_ERR_DIFF_ADDITION;
 		}
 	case '-':
-		if (StartsWith(lineBuffer, "--- ")) {
+		if (lineBuffer.starts_with("--- ")) {
 			return SCE_ERR_DIFF_MESSAGE;
 		} else {
 			return SCE_ERR_DIFF_DELETION;
@@ -266,25 +258,25 @@ int RecogniseErrorListLine(std::string_view lineBuffer, Sci_Position &startValue
 		break;
 	}
 
-	if (StartsWith(lineBuffer, "cf90-")) {
+	if (lineBuffer.starts_with("cf90-")) {
 		// Absoft Pro Fortran 90/95 v8.2 error and/or warning message
 		return SCE_ERR_ABSF;
-	} else if (StartsWith(lineBuffer, "fortcom:")) {
+	} else if (lineBuffer.starts_with("fortcom:")) {
 		// Intel Fortran Compiler v8.0 error/warning message
 		return SCE_ERR_IFORT;
 	} else if (Contains(lineBuffer, "File \"") && Contains(lineBuffer, ", line ")) {
 		return SCE_ERR_PYTHON;
 	} else if (Contains(lineBuffer, " in ") && Contains(lineBuffer, " on line ")) {
 		return SCE_ERR_PHP;
-	} else if ((StartsWith(lineBuffer, "Error ") ||
-	            StartsWith(lineBuffer, "Warning ")) &&
+	} else if ((lineBuffer.starts_with("Error ") ||
+	            lineBuffer.starts_with("Warning ")) &&
 	           ContainsOrdered(lineBuffer, " at (", ") : ")) {
 		// Intel Fortran Compiler error/warning message
 		return SCE_ERR_IFC;
-	} else if (StartsWith(lineBuffer, "Error ")) {
+	} else if (lineBuffer.starts_with("Error ")) {
 		// Borland error message
 		return SCE_ERR_BORLAND;
-	} else if (StartsWith(lineBuffer, "Warning ")) {
+	} else if (lineBuffer.starts_with("Warning ")) {
 		// Borland warning message
 		return SCE_ERR_BORLAND;
 	} else if (Contains(lineBuffer, "at line ") &&
@@ -295,28 +287,28 @@ int RecogniseErrorListLine(std::string_view lineBuffer, Sci_Position &startValue
 		// perl error message:
 		// <message> at <file> line <line>
 		return SCE_ERR_PERL;
-	} else if (StartsWith(lineBuffer, "   at ") &&
+	} else if (lineBuffer.starts_with("   at ") &&
 	           Contains(lineBuffer, ":line ")) {
 		// A .NET traceback
 		return SCE_ERR_NET;
-	} else if (StartsWith(lineBuffer, "Line ") &&
+	} else if (lineBuffer.starts_with("Line ") &&
 	           Contains(lineBuffer, ", file ")) {
 		// Essential Lahey Fortran error message
 		return SCE_ERR_ELF;
-	} else if (StartsWith(lineBuffer, "line ") &&
+	} else if (lineBuffer.starts_with("line ") &&
 	           Contains(lineBuffer, " column ")) {
 		// HTML tidy style: line 42 column 1
 		return SCE_ERR_TIDY;
-	} else if (StartsWith(lineBuffer, "\tat ") &&
+	} else if (lineBuffer.starts_with("\tat ") &&
 	           Contains(lineBuffer, "(") &&
 	           Contains(lineBuffer, ".java:")) {
 		// Java stack back trace
 		return SCE_ERR_JAVA_STACK;
-	} else if (StartsWith(lineBuffer, "In file included from ") ||
-	           StartsWith(lineBuffer, "                 from ")) {
+	} else if (lineBuffer.starts_with("In file included from ") ||
+	           lineBuffer.starts_with("                 from ")) {
 		// GCC showing include path to following error
 		return SCE_ERR_GCC_INCLUDED_FROM;
-	} else if (StartsWith(lineBuffer, "NMAKE : fatal error")) {
+	} else if (lineBuffer.starts_with("NMAKE : fatal error")) {
 		// Microsoft nmake fatal error:
 		// NMAKE : fatal error <code>: <program> : return code <return>
 		return SCE_ERR_MS;
@@ -423,7 +415,8 @@ int RecogniseErrorListLine(std::string_view lineBuffer, Sci_Position &startValue
 				if (ch == ')') {
 					state = stMsDotNet;
 					break;
-				} else if ((ch != ' ') && !Is0To9(ch)) {
+				}
+				if ((ch != ' ') && !Is0To9(ch)) {
 					state = stUnrecognized;
 				}
 			} else if (state == stCtagsStart) {
@@ -435,7 +428,8 @@ int RecogniseErrorListLine(std::string_view lineBuffer, Sci_Position &startValue
 				        ((ch == '/' && chNext == '^') || Is0To9(ch))) {
 					state = stCtags;
 					break;
-				} else if ((ch == '/') && (chNext == '^')) {
+				}
+				if ((ch == '/') && (chNext == '^')) {
 					state = stCtagsStartString;
 				}
 			} else if ((state == stCtagsStartString) && ((lineBuffer[i] == '$') && (lineBuffer[i + 1] == '/'))) {
@@ -509,18 +503,13 @@ int StyleFromSequence(const char *seq) noexcept {
 	// Find part of the string lineBuffer beetwen substrings beginT and endT
 	// write results substring to the findValue
 	namespace {
-		bool GetPartOf(const char* lineBuffer,
-			const char* beginT, const char* endT, char* findValue, size_t maxLen) {
-			if (StartsWith(lineBuffer, beginT)) {
-				const char* buff = lineBuffer + strlen(beginT);
-				size_t len = strlen(endT);
-				size_t p = 0;
-				while (0 != strncmp(buff + p, endT, len)) {
-					p++;
-					if (p > maxLen) return false;
-				}
-				strncpy(findValue, buff, p);
-				findValue[p] = '\0';
+		bool GetPartOf(std::string_view lineBuffer,
+			const char* beginT, const char* endT, std::string& findValue) {
+			if (lineBuffer.starts_with(beginT)) {
+				lineBuffer.remove_prefix(strlen(beginT));
+				auto last = lineBuffer.find(endT);
+				if (last == std::string_view::npos) return false;
+				findValue = lineBuffer.substr(0, last);
 				return true;
 			}
 			return false;
@@ -531,13 +520,13 @@ int StyleFromSequence(const char *seq) noexcept {
 			Sci_PositionU lengthLine,
 			Sci_PositionU startPos,
 			Sci_PositionU endPos,
-			char* findValue,
-			Accessor& styler) {
-			size_t len = strlen(findValue);
+			const std::string& findValue,
+			LexAccessor& styler) {
+			size_t len = findValue.length();
 			if (len) {
 				size_t p = 0;
 				while (p < lengthLine - len) {
-					if (0 == CompareNCaseInsensitive(lineBuffer + p, findValue, len)) {
+					if (0 == CompareNCaseInsensitive(lineBuffer + p, findValue.c_str(), len)) {
 						styler.ColourTo(startPos + p, SCE_ERR_VALUE);
 						styler.ColourTo(startPos + p + len, SCE_ERR_FIND_VALUE);
 						p += len - 1;
@@ -551,31 +540,18 @@ int StyleFromSequence(const char *seq) noexcept {
 	//!-end-[FindResultListStyle]
 #endif // RB_FRLS
 
-void ColouriseErrorListLine(
-    const std::string &lineBuffer,
-    Sci_PositionU endPos,
+void LexerErrorList::ColouriseLine(const std::string &lineBuffer, Sci_PositionU endPos, LexAccessor &styler) const {
 
 #ifdef RB_FRLS
 	//!-start-[FindResultListStyle]
-	const char* findTitleB,
-	const char* findTitleE,
-	//!-end-[FindResultListStyle]
-#endif // RB_FRLS
-
-    Accessor &styler,
-	bool valueSeparate,
-	bool escapeSequences) {
-
-#ifdef RB_FRLS
-	//!-start-[FindResultListStyle]
-	static bool isFindList;
-	static char findValue[1000];
+	static bool isFindList = false;
+	static std::string findValue{};
 	//!-end-[FindResultListStyle]
 #endif // RB_FRLS
 
 	Sci_Position startValue = -1;
 	const int style = RecogniseErrorListLine(lineBuffer, startValue);
-	if (escapeSequences && Contains(lineBuffer, CSI)) {
+	if (options.escapeSequences && Contains(lineBuffer, CSI)) {
 		const Sci_Position startPos = endPos - lineBuffer.length();
 		const char *linePortion = lineBuffer.c_str();
 		Sci_Position startPortion = startPos;
@@ -608,7 +584,7 @@ void ColouriseErrorListLine(
 		}
 		styler.ColourTo(endPos, portionStyle);
 	} else {
-		if (valueSeparate && (startValue >= 0)) {
+		if (options.valueSeparate && (startValue >= 0)) {
 			styler.ColourTo(endPos - (lineBuffer.length() - startValue), style);
 #ifdef RB_FRLS
 			//!-start-[FindResultListStyle]
@@ -623,11 +599,11 @@ void ColouriseErrorListLine(
 		} else {
 #ifdef RB_FRLS
 			//!-start-[FindResultListStyle]
-			if (valueSeparate && style == SCE_ERR_CMD) {
-				isFindList = GetPartOf(lineBuffer.data(), ">Internal search for \"", "\" in \"", findValue, 1000);
-				if (!isFindList && findTitleB)
-					isFindList = GetPartOf(lineBuffer.data(), findTitleB, findTitleE, findValue, 1000);
-				if (!isFindList) findValue[0] = '\0';
+			if (options.valueSeparate && style == SCE_ERR_CMD) {
+				isFindList = GetPartOf(lineBuffer.data(), ">Internal search for \"", "\" in \"", findValue);
+				if (!isFindList && !options.ftb.empty()) // options.ftb / fte
+					isFindList = GetPartOf(lineBuffer.data(), options.ftb.c_str(), options.fte.c_str(), findValue);
+				if (!isFindList) findValue.clear();
 			}
 			//!-end-[FindResultListStyle]
 #endif // RB_FRLS
@@ -637,33 +613,21 @@ void ColouriseErrorListLine(
 }
 
 void LexerErrorList::Lex(Sci_PositionU startPos, Sci_Position length, int /* initStyle */, IDocument *pAccess) {
-	Accessor styler(pAccess, nullptr);
+	LexAccessor styler(pAccess);
 	std::string lineBuffer;
 	styler.StartAt(startPos);
 	styler.StartSegment(startPos);
 
-	for (Sci_PositionU i = startPos; i < startPos + length; i++) {
-		lineBuffer.push_back(styler[i]);
-		if (AtEOL(styler, i)) {
-			// End of line met, colourise it
-#ifdef RB_FRLS  //!-change-[FindResultListStyle]
-			//ColouriseErrorListLine(lineBuffer, i, findTitleB, findTitleE, styler, options.valueSeparate, options.escapeSequences);
-			ColouriseErrorListLine(lineBuffer, i, options.ftb.c_str(), options.fte.c_str(), styler, options.valueSeparate, options.escapeSequences);
-#else
-			ColouriseErrorListLine(lineBuffer, i, styler, options.valueSeparate, options.escapeSequences);
-#endif //RB_FRLS
-			lineBuffer.clear();
-		}
+	const Sci_Position endPos = startPos + length;
+	Sci_Position line = styler.GetLine(startPos);
+	Sci_Position startOfLine = styler.LineStart(line);
+	while (startOfLine < endPos) {
+		const Sci_Position endLine = styler.LineStart(line + 1);
+		styler.GetRange(startOfLine, endLine, lineBuffer);
+		ColouriseLine(lineBuffer, endLine-1, styler);
+		line++;
+		startOfLine = endLine;
 	}
-	if (!lineBuffer.empty()) {	// Last line does not have ending characters
-#ifdef RB_FRLS  //!-change-[FindResultListStyle]
-		ColouriseErrorListLine(lineBuffer, startPos + length - 1, options.ftb.c_str(), options.fte.c_str(), styler, options.valueSeparate, options.escapeSequences);
-		//ColouriseErrorListLine(lineBuffer, startPos + length - 1, findTitleB, findTitleE, styler, options.valueSeparate, options.escapeSequences);
-#else
-		ColouriseErrorListLine(lineBuffer, startPos + length - 1, styler, options.valueSeparate, options.escapeSequences);
-#endif //RB_FRLS
-	}
-
 	styler.Flush();
 }
 

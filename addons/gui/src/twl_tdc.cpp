@@ -1,4 +1,4 @@
-// TWL_TDC.CPP
+﻿// TWL_TDC.CPP
 // custom paint	wrapper
 /////////////////////
 
@@ -24,6 +24,15 @@ twBitMap* lua_checkBitMap(lua_State* L, int idx);
 
 namespace
 {
+	inline int lua_checkint(lua_State* L, int idx)
+	{
+		return static_cast<int>(luaL_checkinteger(L, idx));
+	} 
+	inline int lua_optint(lua_State* L, int idx, int def)
+	{
+		return static_cast<int>(luaL_optinteger(L, idx, def));
+	}
+
 	struct twTDC
 	{
 		TDC* _h;
@@ -51,7 +60,7 @@ namespace
 	{
 		if (TDC* pTDC = lua_checkTDC(L))
 		{
-			Rect rect(luaL_checkinteger(L, 2), luaL_checkinteger(L, 3), luaL_checkinteger(L, 4), luaL_checkinteger(L, 5));
+			Rect rect(lua_checkint(L, 2), lua_checkint(L, 3), lua_checkint(L, 4), lua_checkint(L, 5));
 			pTDC->rectangle(rect);
 		}
 		return 0;
@@ -61,7 +70,7 @@ namespace
 	{
 		if (TDC* pTDC = lua_checkTDC(L))
 		{
-			Rect rect(luaL_checkinteger(L, 2), luaL_checkinteger(L, 3), luaL_checkinteger(L, 4), luaL_checkinteger(L, 5));
+			Rect rect(lua_checkint(L, 2), lua_checkint(L, 3), lua_checkint(L, 4), lua_checkint(L, 5));
 			pTDC->ellipse(rect);
 		}
 		return 0;
@@ -71,9 +80,9 @@ namespace
 	{
 		if (TDC* pTDC = lua_checkTDC(L))
 		{
-			Rect rect(luaL_checkinteger(L, 2), luaL_checkinteger(L, 3), luaL_checkinteger(L, 4), luaL_checkinteger(L, 5));
-			int rw = luaL_optinteger(L, 6, 5);
-			int rh = luaL_optinteger(L, 7, 5);
+			Rect rect(lua_checkint(L, 2), lua_checkint(L, 3), lua_checkint(L, 4), lua_checkint(L, 5));
+			int rw = lua_optint(L, 6, 5);
+			int rh = lua_optint(L, 7, 5);
 			pTDC->round_rect(rect, rw, rh);
 		}
 		return 0;
@@ -83,14 +92,14 @@ namespace
 	{
 		if (TDC* pTDC = lua_checkTDC(L))
 		{
-			int x1 = luaL_checkinteger(L, 2);
-			int y1 = luaL_checkinteger(L, 3);
-			int x2 = luaL_checkinteger(L, 4);
-			int y2 = luaL_checkinteger(L, 5);
-			int x3 = luaL_checkinteger(L, 6);
-			int y3 = luaL_checkinteger(L, 7);
-			int x4 = luaL_checkinteger(L, 8);
-			int y4 = luaL_checkinteger(L, 9);
+			int x1 = lua_checkint(L, 2);
+			int y1 = lua_checkint(L, 3);
+			int x2 = lua_checkint(L, 4);
+			int y2 = lua_checkint(L, 5);
+			int x3 = lua_checkint(L, 6);
+			int y3 = lua_checkint(L, 7);
+			int x4 = lua_checkint(L, 8);
+			int y4 = lua_checkint(L, 9);
 			pTDC->chord(x1, y1, x2, y2, x3, y3, x4, y4);
 		}
 		return 0;
@@ -102,10 +111,10 @@ namespace
 		{
 			if (twBitMap* pBitMap = lua_checkBitMap(L, 2))
 			{
-				int x = luaL_optinteger(L, 3, 0);
-				int y = luaL_optinteger(L, 4, 0);
-				int x1 = luaL_optinteger(L, 5, 0);
-				int y1 = luaL_optinteger(L, 6, 0);
+				int x = lua_optint(L, 3, 0);
+				int y = lua_optint(L, 4, 0);
+				int x1 = lua_optint(L, 5, 0);
+				int y1 = lua_optint(L, 6, 0);
 				int status = pTDC->set_bitmap(pBitMap, x, y, x1, y1);
 				lua_pushinteger(L, status);
 				return 1;
@@ -120,10 +129,10 @@ namespace
 		{
 			if (twBitMap* pBitMap = lua_checkBitMap(L, 2))
 			{
-				int x = luaL_optinteger(L, 3, 0);
-				int y = luaL_optinteger(L, 4, 0);
-				int w = luaL_optinteger(L, 5, 0);
-				int h = luaL_optinteger(L, 6, 0);
+				int x = lua_optint(L, 3, 0);
+				int y = lua_optint(L, 4, 0);
+				int w = lua_optint(L, 5, 0);
+				int h = lua_optint(L, 6, 0);
 				int status = pTDC->stretch_bitmap(pBitMap, x, y, w, h);
 				lua_pushinteger(L, status);
 				return 1;
@@ -138,8 +147,17 @@ namespace
 		{
 			if (const char* txt = luaL_checkstring(L, 2))
 			{
-				pTDC->draw_text(StringFromUTF8(txt).c_str(), luaL_optinteger(L, 3, 0), luaL_optinteger(L, 4, 0));
+				pTDC->draw_text(StringFromUTF8(txt).c_str(), lua_optint(L, 3, 0), lua_optint(L, 4, 0));
 			}
+		}
+		return 0;
+	}
+
+	int tdc_set_bkmode(lua_State* L)
+	{
+		if (TDC* pTDC = lua_checkTDC(L))
+		{
+			pTDC->set_bkmode(lua_optint(L, 2, 0));
 		}
 		return 0;
 	}
@@ -173,9 +191,9 @@ namespace
 			}
 			case 4:
 			{
-				const int r = luaL_checkinteger(L, 2);
-				const int g = luaL_checkinteger(L, 3);
-				const int b = luaL_checkinteger(L, 4);
+				const int r = lua_checkint(L, 2);
+				const int g = lua_checkint(L, 3);
+				const int b = lua_checkint(L, 4);
 				pTDC->set_text_color(r, g, b);
 				break;
 			}
@@ -191,8 +209,8 @@ namespace
 	{
 		if (TDC* pTDC = lua_checkTDC(L))
 		{
-			const int posx = luaL_checkinteger(L, 2);
-			const int posy = luaL_checkinteger(L, 3);
+			int posx = lua_checkint(L, 2);
+			int posy = lua_checkint(L, 3);
 			pTDC->move_to(posx, posy);
 		}
 		return 0;
@@ -202,8 +220,8 @@ namespace
 	{
 		if (TDC* pTDC = lua_checkTDC(L))
 		{
-			const int posx = luaL_checkinteger(L, 2);
-			const int posy = luaL_checkinteger(L, 3);
+			int posx = lua_checkint(L, 2);
+			int posy = lua_checkint(L, 3);
 			pTDC->line_to(posx, posy);
 		}
 		return 0;
@@ -213,8 +231,8 @@ namespace
 	{
 		if (TDC* pTDC = lua_checkTDC(L))
 		{
-			Point p1(luaL_checkinteger(L, 2), luaL_checkinteger(L, 3));
-			Point p2(luaL_checkinteger(L, 4), luaL_checkinteger(L, 5));
+			Point p1(lua_checkint(L, 2), lua_checkint(L, 3));
+			Point p2(lua_checkint(L, 4), lua_checkint(L, 5));
 			pTDC->draw_line(p1, p2);
 		}
 		return 0;
@@ -225,8 +243,8 @@ namespace
 		std::vector<Point> ret;
 		while (lua_isinteger(L, idx) && lua_isinteger(L, idx + 1))
 		{
-			int x = lua_tointeger(L, idx++);
-			int y = lua_tointeger(L, idx++);
+			int x = lua_checkint(L, idx++);
+			int y = lua_checkint(L, idx++);
 			ret.emplace_back(x, y);
 		}
 		return ret;
@@ -237,7 +255,7 @@ namespace
 		if (TDC* pTDC = lua_checkTDC(L))
 		{
 			std::vector<Point> vp = lua_to_points(L, 2);
-			if (vp.size()) pTDC->polyline(vp.data(), vp.size());
+			if (vp.size()) pTDC->polyline(vp.data(), static_cast<int>(vp.size()));
 		}
 		return 0;
 	}
@@ -247,7 +265,7 @@ namespace
 		if (TDC* pTDC = lua_checkTDC(L))
 		{
 			std::vector<Point> vp = lua_to_points(L, 2);
-			if (vp.size()) pTDC->polygone(vp.data(), vp.size());
+			if (vp.size()) pTDC->polygone(vp.data(), static_cast<int>(vp.size()));
 		}
 		return 0;
 	}
@@ -257,7 +275,7 @@ namespace
 		if (TDC* pTDC = lua_checkTDC(L))
 		{
 			std::vector<Point> vp = lua_to_points(L, 2);
-			if (vp.size()) pTDC->polybezier(vp.data(), vp.size());
+			if (vp.size()) pTDC->polybezier(vp.data(), static_cast<DWORD>(vp.size()));
 		}
 		return 0;
 	}
@@ -266,8 +284,8 @@ namespace
 	{
 		if (TDC* pTDC = lua_checkTDC(L))
 		{
-			const int x = luaL_checkinteger(L, 2);
-			const int y = luaL_checkinteger(L, 3);
+			int x = lua_checkint(L, 2);
+			int y = lua_checkint(L, 3);
 			COLORREF clr = lua_optColor(L, 4);
 			pTDC->set_pixel(x, y, clr);
 		}
@@ -279,8 +297,8 @@ namespace
 		if (TDC* pTDC = lua_checkTDC(L))
 		{
 			COLORREF clr = lua_optColor(L, 2);
-			int width = luaL_optinteger(L, 3, 0);
-			DWORD style = luaL_optinteger(L, 4, 0);
+			int width = lua_optint(L, 3, 0);
+			DWORD style = (DWORD)luaL_optinteger(L, 4, 0);
 			pTDC->set_pen(clr, width, style);
 		}
 		return 0;
@@ -320,7 +338,7 @@ namespace
 		if (TDC* pTDC = lua_checkTDC(L))
 		{
 			COLORREF clr = lua_optColor(L, 2);
-			int style = luaL_optinteger(L, 3, 0);
+			int style = lua_optint(L, 3, 0);
 			pTDC->set_hatch_brush(style, clr);
 		}
 		return 0;
@@ -330,7 +348,7 @@ namespace
 	{
 		if (TDC* pTDC = lua_checkTDC(L))
 		{
-			int flags = luaL_checkinteger(L, 2);
+			int flags = lua_checkint(L, 2);
 			pTDC->set_text_align(flags);
 		}
 		return 0;
@@ -340,7 +358,7 @@ namespace
 	{
 		if (TDC* pTDC = lua_checkTDC(L))
 		{
-			int id = luaL_checkinteger(L, 2);
+			int id = lua_checkint(L, 2);
 			pTDC->select_stock(id);
 		}
 		return 0;
@@ -362,6 +380,7 @@ const luaL_Reg LuaBinder<twTDC>::methods[] =
 	{ "color_text",		tdc_color_text		},
 	{ "text_align",		tdc_set_text_align	},
 	{ "draw_text",		tdc_draw_text		},
+	{ "set_bkmode",		tdc_set_bkmode		},
 
 	{ "reset_pen",		tdc_reset_pen		},
 	{ "set_pen",		tdc_set_pen			},

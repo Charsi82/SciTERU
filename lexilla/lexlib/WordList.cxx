@@ -1,4 +1,4 @@
-// Scintilla source code edit control
+﻿// Scintilla source code edit control
 /** @file WordList.cxx
  ** Hold a list of words.
  **/
@@ -348,7 +348,7 @@ bool WordList::InMultiWordsList(
 	const char* s,
 	const char marker,
 	bool& eq,
-	bool& begin) {
+	bool& begin) const noexcept {
 	eq = begin = false;
 	if (0 == words || !*s) {
 		return false;
@@ -385,7 +385,7 @@ bool WordList::InMultiWordsList(
 	const char marker,
 	bool& eq,
 	bool& begin,
-	const char*& keyword_end) {
+	const char*& keyword_end) const noexcept {
 	eq = begin = false;
 	if (0 == words || !*s) {
 		return false;
@@ -419,7 +419,7 @@ bool WordList::InMultiWordsList(
 * The marker is ~ in this case.
 * Returns in mainLen - the length of starting part and in finLen - final part.
 */
-bool WordList::InListPartly(const char* s, const char marker, int& mainLen, int& finLen) {
+bool WordList::InListPartly(const char* s, const char marker, int& mainLen, int& finLen) const noexcept {
 	if (0 == words || !*s) {
 		mainLen = finLen = 0;
 		return false;
@@ -476,4 +476,3 @@ bool WordList::InListPartly(const char* s, const char marker, int& mainLen, int&
 }
 //!-end-[InMultiWordsList]
 #endif // RB_IMWL
-

@@ -6,21 +6,21 @@
 void lua_openconstants(lua_State* L)
 {
 	struct 	StructName {
-		//std::string_view name{};
 		const char* name{};
 		DWORD value{};
 	};
-	auto open_constants = [L](const char* export_name, auto&& esc_collection){
+
+	auto open_constants = [L](const char* export_name, auto&& esc_collection) {
 		lua_createtable(L, std::size(esc_collection), 0);
-		for (const auto& e: esc_collection)
+		for (const auto& e : esc_collection)
 		{
 			lua_pushinteger(L, e.value);
 			lua_setfield(L, -2, e.name);
 		}
-		//lua_setglobal(L, export_name); // move to gui
-		lua_setfield(L, -2, export_name); // move to gui
-	};
-	open_constants("ECS", std::to_array<StructName>({
+		lua_setfield(L, -2, export_name);
+		};
+
+	open_constants("style_editbox", std::to_array<StructName>({
 		{ "LEFT",			ES_LEFT },
 		{ "CENTER",			ES_CENTER },
 		{ "RIGHT",			ES_RIGHT },
@@ -28,15 +28,16 @@ void lua_openconstants(lua_State* L)
 		{ "UPPERCASE",		ES_UPPERCASE },
 		{ "LOWERCASE",		ES_LOWERCASE },
 		{ "PASSWORD",		ES_PASSWORD },
-		{ "AUTOVSCROLL",		ES_AUTOVSCROLL },
-		{ "AUTOHSCROLL",		ES_AUTOHSCROLL },
+		{ "AUTOVSCROLL",	ES_AUTOVSCROLL },
+		{ "AUTOHSCROLL",	ES_AUTOHSCROLL },
 		{ "NOHIDESEL",		ES_NOHIDESEL },
 		{ "OEMCONVERT",		ES_OEMCONVERT },
 		{ "READONLY",		ES_READONLY },
 		{ "WANTRETURN",		ES_WANTRETURN },
 		{ "NUMBER",			ES_NUMBER },
-	})); 
-	open_constants("CBS", std::to_array<StructName>({
+		}));
+
+	open_constants("style_combobox", std::to_array<StructName>({
 		{ "SIMPLE",				CBS_SIMPLE },
 		{ "DROPDOWN",			CBS_DROPDOWN },
 		{ "DROPDOWNLIST",		CBS_DROPDOWNLIST },
@@ -50,8 +51,9 @@ void lua_openconstants(lua_State* L)
 		{ "DISABLENOSCROLL",	CBS_DISABLENOSCROLL },
 		{ "UPPERCASE",			CBS_UPPERCASE },
 		{ "LOWERCASE",			CBS_LOWERCASE },
-	})); 
-	open_constants("TBS", std::to_array<StructName>({
+		}));
+
+	open_constants("style_trackbar", std::to_array<StructName>({
 		{ "AUTOTICKS",		TBS_AUTOTICKS },
 		{ "VERT",			TBS_VERT },
 		{ "HORZ",			TBS_HORZ },
@@ -67,8 +69,9 @@ void lua_openconstants(lua_State* L)
 		{ "TOOLTIPS",		TBS_TOOLTIPS },
 		{ "REVERSED",		TBS_REVERSED },
 		{ "DOWNISLEFT",		TBS_DOWNISLEFT },
-	})); 
-	open_constants("SS", std::to_array<StructName>({
+		}));
+
+	open_constants("style_label", std::to_array<StructName>({
 		{ "LEFT",				SS_LEFT },
 		{ "CENTER",				SS_CENTER },
 		{ "RIGHT",				SS_RIGHT },
@@ -84,25 +87,26 @@ void lua_openconstants(lua_State* L)
 		{ "LEFTNOWORDWRAP",		SS_LEFTNOWORDWRAP },
 		{ "OWNERDRAW",			SS_OWNERDRAW },
 		{ "BITMAP",				SS_BITMAP },
-		{ "ENHMETAFILE",			SS_ENHMETAFILE },
+		{ "ENHMETAFILE",		SS_ENHMETAFILE },
 		{ "ETCHEDHORZ",			SS_ETCHEDHORZ },
 		{ "ETCHEDVERT",			SS_ETCHEDVERT },
-		{ "ETCHEDFRAME",			SS_ETCHEDFRAME },
+		{ "ETCHEDFRAME",		SS_ETCHEDFRAME },
 		{ "TYPEMASK",			SS_TYPEMASK },
-		{ "REALSIZECONTROL",		SS_REALSIZECONTROL },
+		{ "REALSIZECONTROL",	SS_REALSIZECONTROL },
 		{ "NOPREFIX",			SS_NOPREFIX },
 		{ "NOTIFY",				SS_NOTIFY },
-		{ "CENTERIMAGE",			SS_CENTERIMAGE },
+		{ "CENTERIMAGE",		SS_CENTERIMAGE },
 		{ "RIGHTJUST",			SS_RIGHTJUST },
 		{ "REALSIZEIMAGE",		SS_REALSIZEIMAGE },
 		{ "SUNKEN",				SS_SUNKEN },
-		{ "EDITCONTROL",			SS_EDITCONTROL },
-		{ "ENDELLIPSIS",			SS_ENDELLIPSIS },
+		{ "EDITCONTROL",		SS_EDITCONTROL },
+		{ "ENDELLIPSIS",		SS_ENDELLIPSIS },
 		{ "PATHELLIPSIS",		SS_PATHELLIPSIS },
 		{ "WORDELLIPSIS",		SS_WORDELLIPSIS },
 		{ "ELLIPSISMASK",		SS_ELLIPSISMASK },
-	}));	
-	open_constants("TVS", std::to_array<StructName>({
+		}));
+
+	open_constants("style_tree", std::to_array<StructName>({
 		{ "HASBUTTONS",			TVS_HASBUTTONS },
 		{ "HASLINES",			TVS_HASLINES },
 		{ "LINESATROOT",		TVS_LINESATROOT },
@@ -119,8 +123,9 @@ void lua_openconstants(lua_State* L)
 		{ "NOSCROLL",			TVS_NOSCROLL },
 		{ "NONEVENHEIGHT",		TVS_NONEVENHEIGHT },
 		{ "NOHSCROLL",			TVS_NOHSCROLL },
-	})); 	
-	open_constants("UDS", std::to_array<StructName>({
+		}));
+
+	open_constants("style_updown", std::to_array<StructName>({
 		{ "WRAP",			UDS_WRAP },
 		{ "SETBUDDYINT",	UDS_SETBUDDYINT },
 		{ "ALIGNRIGHT",		UDS_ALIGNRIGHT },
@@ -130,27 +135,30 @@ void lua_openconstants(lua_State* L)
 		{ "HORZ",			UDS_HORZ },
 		{ "NOTHOUSANDS",	UDS_NOTHOUSANDS },
 		{ "HOTTRACK",		UDS_HOTTRACK },
-	}));  	
-	open_constants("PS", std::to_array<StructName>({
+		}));
+
+	open_constants("style_pen", std::to_array<StructName>({
 		{ "SOLID",			PS_SOLID },
 		{ "DASH",			PS_DASH },
-		{ "DOT",				PS_DOT },
-		{ "DASHDOT",			PS_DASHDOT },
+		{ "DOT",			PS_DOT },
+		{ "DASHDOT",		PS_DASHDOT },
 		{ "DASHDOTDOT",		PS_DASHDOTDOT },
 		{ "NULL",			PS_NULL },
-		{ "INSIDEFRAME",		PS_INSIDEFRAME },
+		{ "INSIDEFRAME",	PS_INSIDEFRAME },
 		{ "USERSTYLE",		PS_USERSTYLE },
 		{ "ALTERNATE",		PS_ALTERNATE },
-	}));   	
-	open_constants("HS", std::to_array<StructName>({
+		}));
+
+	open_constants("style_hatch", std::to_array<StructName>({
 		{ "HORIZONTAL",		HS_HORIZONTAL },
 		{ "VERTICAL",		HS_VERTICAL },
 		{ "FDIAGONAL",		HS_FDIAGONAL },
 		{ "BDIAGONAL",		HS_BDIAGONAL },
 		{ "CROSS",			HS_CROSS },
 		{ "DIAGCROSS",		HS_DIAGCROSS },
-	}));   	
-	open_constants("SO", std::to_array<StructName>({
+		}));
+
+	open_constants("stock_object", std::to_array<StructName>({
 		{ "WHITE_BRUSH",		WHITE_BRUSH },
 		{ "LTGRAY_BRUSH",		LTGRAY_BRUSH },
 		{ "GRAY_BRUSH",			GRAY_BRUSH },
@@ -161,15 +169,16 @@ void lua_openconstants(lua_State* L)
 		{ "WHITE_PEN",			WHITE_PEN },
 		{ "BLACK_PEN",			BLACK_PEN },
 		{ "NULL_PEN",			NULL_PEN },
-		{ "OEM_FIXED_FONT",			OEM_FIXED_FONT },
-		{ "ANSI_FIXED_FONT",		ANSI_FIXED_FONT },
-		{ "ANSI_VAR_FONT",			ANSI_VAR_FONT },
-		{ "SYSTEM_FONT",			SYSTEM_FONT },
-		{ "DEVICE_DEFAULT_FONT",	DEVICE_DEFAULT_FONT },
-		{ "DEFAULT_PALETTE",		DEFAULT_PALETTE },
-		{ "SYSTEM_FIXED_FONT",		SYSTEM_FIXED_FONT },
-	}));
-	open_constants("TA", std::to_array<StructName>({
+		{ "OEM_FIXED_FONT",		OEM_FIXED_FONT },
+		{ "ANSI_FIXED_FONT",	ANSI_FIXED_FONT },
+		{ "ANSI_VAR_FONT",		ANSI_VAR_FONT },
+		{ "SYSTEM_FONT",		SYSTEM_FONT },
+		{ "DEVICE_DEFAULT_FONT",DEVICE_DEFAULT_FONT },
+		{ "DEFAULT_PALETTE",	DEFAULT_PALETTE },
+		{ "SYSTEM_FIXED_FONT",	SYSTEM_FIXED_FONT },
+		}));
+
+	open_constants("text_align", std::to_array<StructName>({
 		{ "NOUPDATECP",		TA_NOUPDATECP },
 		{ "UPDATECP",		TA_UPDATECP },
 		{ "LEFT",			TA_LEFT },
@@ -184,5 +193,116 @@ void lua_openconstants(lua_State* L)
 		{ "V_CENTER",		VTA_CENTER },
 		{ "V_BOTTOM",		VTA_BOTTOM },
 		{ "V_TOP",			VTA_TOP },
-	}));
+		}));
+
+	open_constants("text_align", std::to_array<StructName>({
+		{ "NOUPDATECP",		TA_NOUPDATECP },
+		{ "UPDATECP",		TA_UPDATECP },
+		{ "LEFT",			TA_LEFT },
+		{ "RIGHT",			TA_RIGHT },
+		{ "CENTER",			TA_CENTER },
+		{ "TOP",			TA_TOP },
+		{ "BOTTOM",			TA_BOTTOM },
+		{ "BASELINE",		TA_BASELINE },
+		{ "V_BASELINE",		VTA_BASELINE },
+		{ "V_LEFT",			VTA_LEFT },
+		{ "V_RIGHT",		VTA_RIGHT },
+		{ "V_CENTER",		VTA_CENTER },
+		{ "V_BOTTOM",		VTA_BOTTOM },
+		{ "V_TOP",			VTA_TOP },
+		}));
+
+	open_constants("style_window", std::to_array<StructName>({
+		{ "OVERLAPPED",			WS_OVERLAPPED },
+		{ "POPUP",				WS_POPUP },
+		{ "CHILD",				WS_CHILD },
+		{ "MINIMIZE",			WS_MINIMIZE },
+		{ "VISIBLE",			WS_VISIBLE },
+		{ "DISABLED",			WS_DISABLED },
+		{ "CLIPSIBLINGS",		WS_CLIPSIBLINGS },
+		{ "CLIPCHILDREN",		WS_CLIPCHILDREN },
+		{ "MAXIMIZE",			WS_MAXIMIZE },
+		{ "CAPTION",			WS_CAPTION },
+		{ "DLGFRAME",			WS_DLGFRAME },
+		{ "VSCROLL",			WS_VSCROLL },
+		{ "HSCROLL",			WS_HSCROLL },
+		{ "SYSMENU",			WS_SYSMENU },
+		{ "THICKFRAME",			WS_THICKFRAME },
+		{ "GROUP",				WS_GROUP },
+		{ "TABSTOP",			WS_TABSTOP },
+		{ "MINIMIZEBOX",		WS_MINIMIZEBOX },
+		{ "MAXIMIZEBOX",		WS_MAXIMIZEBOX },
+		{ "TILED",				WS_TILED },
+		{ "ICONIC",				WS_ICONIC },
+		{ "SIZEBOX",			WS_SIZEBOX },
+		{ "TILEDWINDOW",		WS_TILEDWINDOW },
+		{ "OVERLAPPEDWINDOW",	WS_OVERLAPPEDWINDOW },
+		}));
+
+	open_constants("style_window_ex", std::to_array<StructName>({
+		{ "DLGMODALFRAME",	WS_EX_DLGMODALFRAME },
+		{ "NOPARENTNOTIFY",	WS_EX_NOPARENTNOTIFY },
+		{ "TOPMOST",		WS_EX_TOPMOST },
+		{ "MDICHILD",		WS_EX_MDICHILD },
+		{ "TOOLWINDOW",		WS_EX_TOOLWINDOW },
+		{ "WINDOWEDGE",		WS_EX_WINDOWEDGE },
+		{ "CONTEXTHELP",	WS_EX_CONTEXTHELP },
+		{ "RIGHT",			WS_EX_RIGHT },
+		{ "LEFT",			WS_EX_LEFT },
+		{ "RTLREADING",		WS_EX_RTLREADING },
+		{ "LTRREADING",		WS_EX_LTRREADING },
+		{ "LEFTSCROLLBAR",	WS_EX_LEFTSCROLLBAR },
+		{ "RIGHTSCROLLBAR",	WS_EX_RIGHTSCROLLBAR },
+		{ "CONTROLPARENT",	WS_EX_CONTROLPARENT },
+		{ "STATICEDGE",		WS_EX_STATICEDGE },
+		{ "APPWINDOW",		WS_EX_APPWINDOW },
+		{ "OVERLAPPEDWINDOW",	WS_EX_OVERLAPPEDWINDOW },
+		{ "PALETTEWINDOW",		WS_EX_PALETTEWINDOW },
+		{ "LAYERED",			WS_EX_LAYERED },
+		{ "NOINHERITLAYOUT",	WS_EX_NOINHERITLAYOUT },
+		//{ "NOREDIRECTIONBITMAP",		WS_EX_NOREDIRECTIONBITMAP },
+		{ "COMPOSITED",		WS_EX_COMPOSITED },
+		{ "NOACTIVATE",		WS_EX_NOACTIVATE },
+		}));
+
+	open_constants("style_msgbox", std::to_array<StructName>({
+		{ "BTN_OK",					MB_OK },
+		{ "BTN_OKCANCEL",			MB_OKCANCEL },
+		{ "BTN_ABORTRETRYIGNORE",	MB_ABORTRETRYIGNORE },
+		{ "BTN_YESNOCANCEL",		MB_YESNOCANCEL },
+		{ "BTN_YESNO",				MB_YESNO },
+		{ "BTN_RETRYCANCEL",		MB_RETRYCANCEL },
+		{ "BTN_CANCELTRYCONTINUE",	MB_CANCELTRYCONTINUE },
+		{ "ICON_HAND",				MB_ICONHAND },
+		{ "ICON_QUESTION",			MB_ICONQUESTION },
+		{ "ICON_EXCLAMATION",		MB_ICONEXCLAMATION },
+		{ "ICON_ASTERISK",			MB_ICONASTERISK },
+		{ "ICON_INFORMATION",		MB_ICONINFORMATION },
+		{ "ICON_STOP",				MB_ICONSTOP },
+		{ "DEFBUTTON1",				MB_DEFBUTTON1 },
+		{ "DEFBUTTON2",				MB_DEFBUTTON2 },
+		{ "DEFBUTTON3",				MB_DEFBUTTON3 },
+		}));
+
+	open_constants("style_tabs", std::to_array<StructName>({
+		{ "SCROLLOPPOSITE",		TCS_SCROLLOPPOSITE },
+		{ "BOTTOM",				TCS_BOTTOM },
+		{ "RIGHT",				TCS_RIGHT },
+		{ "MULTISELECT",		TCS_MULTISELECT },
+		{ "FLATBUTTONS",		TCS_FLATBUTTONS },
+		{ "FORCELABELLEFT",		TCS_FORCELABELLEFT },
+		{ "HOTTRACK",			TCS_HOTTRACK },
+		{ "VERTICAL",			TCS_VERTICAL },
+		{ "TABS",				TCS_TABS },
+		{ "BUTTONS",			TCS_BUTTONS },
+		{ "SINGLELINE",			TCS_SINGLELINE },
+		{ "MULTILINE",			TCS_MULTILINE },
+		{ "RIGHTJUSTIFY",		TCS_RIGHTJUSTIFY },
+		{ "FIXEDWIDTH",			TCS_FIXEDWIDTH },
+		{ "RAGGEDRIGHT",		TCS_RAGGEDRIGHT },
+		{ "FOCUSONBUTTONDOWN",	TCS_FOCUSONBUTTONDOWN },
+		{ "OWNERDRAWFIXED",		TCS_OWNERDRAWFIXED },
+		{ "TOOLTIPS",			TCS_TOOLTIPS },
+		{ "FOCUSNEVER",			TCS_FOCUSNEVER },
+		}));
 }

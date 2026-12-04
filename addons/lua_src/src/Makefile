@@ -63,7 +63,7 @@ $(LUA_A): $(BASE_O)
 	$(AR) $@ $(BASE_O)
 	$(RANLIB) $@
 
-resfile.o: ../../lua\lua.rc
+resfile.o: ../lua_exe\lua.rc
 	windres -o $@ $<
 
 $(LUA_T): $(LUA_O) $(LUA_A) resfile.o

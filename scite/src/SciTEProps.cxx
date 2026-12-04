@@ -53,7 +53,9 @@ const GUI::gui_char menuAccessIndicator[] = GUI_TEXT("_");
 const GUI::gui_char menuAccessIndicator[] = GUI_TEXT("&");
 
 #ifdef RB_SD
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <windows.h> //!-add-[StyleDefault]
 #endif // RB_SD
 
@@ -599,6 +601,7 @@ const char *propertiesToForward[] = {
 	"lexer.cpp.allow.hashes",
 	"lexer.cpp.backquoted.strings",
 	"lexer.cpp.continuation.only.in.strings",
+	"lexer.cpp.digit.separator",
 	"lexer.cpp.enable.preprocessor",
 	"lexer.cpp.escape.sequence",
 	"lexer.cpp.hashquoted.strings",
@@ -651,6 +654,7 @@ const char *propertiesToForward[] = {
 	"lexer.python.strings.u",
 	"lexer.python.unicode.identifiers",
 	"lexer.r.escape.sequence",
+	"lexer.r.unicode.identifiers",
 	"lexer.rust.fold.at.else",
 	"lexer.sql.allow.dotted.word",
 	"lexer.sql.backticks.identifier",
@@ -1787,7 +1791,8 @@ void SciTEBase::ReadEditorConfig(const std::string &fileNameForExtension) {
 				ensureFinalLineEnd = pss.second == "true";
 			}
 		} catch (std::invalid_argument &) {
-			std::string diagnostic = "Invalid argument in .editorconfig '";
+			std::string diagnostic;
+			diagnostic += "Invalid argument in .editorconfig '";
 			diagnostic += pss.first;
 			diagnostic += "=";
 			diagnostic += pss.second;

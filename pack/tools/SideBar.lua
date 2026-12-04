@@ -69,8 +69,7 @@ local style = props['style.*.32']
 local colorback = style:match('back:(#%x%x%x%x%x%x)')
 local colorfore = style:match('fore:(#%x%x%x%x%x%x)') or '#000000'
 ---------------------- color panel -----------------------
-local color_panel = gui.panel(panel_width)
-base_panel:add(color_panel, 'top', 0, false)
+local color_panel = base_panel:add_panel('top', 0)
 event("ShowColor"):register(
 function(e, clr, alpha)
 	local w,h = color_panel:size()
@@ -211,6 +210,7 @@ end
 
 ------------------------------------------
 ResetTabsMenu()
+gui.splitter_color(props['sidebar.splitter.color'])
 -- now show SideBar:
 if tonumber(props['sidebar.show'])==1 then
 	AddEventHandler("OnInit", SideBar_Show, 'RunOnce')

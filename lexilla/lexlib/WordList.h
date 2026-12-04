@@ -1,4 +1,4 @@
-// Scintilla source code edit control
+﻿// Scintilla source code edit control
 /** @file WordList.h
  ** Hold a list of words.
  **/
@@ -38,11 +38,11 @@ public:
 	bool InListAbridged(const char *s, const char marker) const noexcept;
 	const char *WordAt(int n) const noexcept;
 #ifdef RB_IMWL
-	bool InMultiWordsList(const char* s, const char marker, bool& eq, bool& begin); //!-add-[InMultiWordsList]
-	bool InMultiWordsList(const char* s, const char marker, bool& eq, bool& begin, const char*& keyword_end); //!-add-[InMultiWordsList]
-	bool InListPartly(const char* s, const char marker, int& mainLen, int& finLen); //!-add-[InMultiWordsList]
-#endif
-
+	//!-add-[InMultiWordsList]
+	bool InMultiWordsList(const char* s, const char marker, bool& eq, bool& begin) const noexcept; 
+	bool InMultiWordsList(const char* s, const char marker, bool& eq, bool& begin, const char*& keyword_end) const noexcept;
+	bool InListPartly(const char* s, const char marker, int& mainLen, int& finLen) const noexcept;
+#endif // RB_IMWL
 };
 
 }

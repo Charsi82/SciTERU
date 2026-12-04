@@ -248,7 +248,7 @@ version()\n return version 'gui' lib /extern lib "gui"/
 get_ascii(u8)\n return ASCII symbol, html_number and html_code /extern lib "gui"/
 run_cmd("command")\n run command in cmd and return result from console  /extern lib "gui"/
 scite_window()\n get scite window  /extern lib "gui"/
-window ("title")\n create new top-level windows  /extern lib "gui"/
+window ("title",[optStyle = gui.styles_window.OVERLAPPEDWINDOW], [nStyleEx = gui.styles_window_ex.OVERLAPPEDWINDOW])\n create new top-level windows  /extern lib "gui"/
 panel (width)\n create panel  /extern lib "gui"/
 set_panel (panel_name, "right")\n panel attached to the left or the right side of the editor pane  /extern lib "gui"/
 set_panel ()\n remove the panel and hide it  /extern lib "gui"/
@@ -259,7 +259,7 @@ select_dir_dlg (caption, initial_dir)\n standard Open Folder Dialog to the user,
 colour_dlg (default_colour)\n open the Windows Colour choser  /extern lib "gui"/
 files (path_with_mask, only_folders)\n list of files (nil/false) or folders (true)  /extern lib "gui"/
 chdir (dir)\n change current dir  /extern lib "gui"/
-message (msg, kind)\n message box with the desired message text  /extern lib "gui"/
+message (msg, title, style)\n message box with the desired message text  /extern lib "gui"/
 prompt_value (prompt,default)\n ask the user to enter a single string value  /extern lib "gui"/
 run (program_or_document, parameters)\n launch a program or open a document  /extern lib "gui"/
 
@@ -370,8 +370,6 @@ get_keys()\n get keys table
 get_sections()\n get sections table
 get_section()\n get current section
 #$win=gui%.window%s*%b()
-win:add(list1, "top", height)\n "top" or "bottom"
-win:add(list1, "left", width)\n "left" or "right"
 win:client(list1)\n list or memo
 win:size(width, height)
 win:position(x, y)
@@ -410,6 +408,7 @@ win:add_listbox
 win:add_combobox
 win:add_link
 win:add_updown
+win:add_panel
 win:on_close
 win:on_show
 win:on_move
@@ -423,9 +422,13 @@ win:on_timer
 win:stop_timer
 win:on_mouse_down
 
+win:set_align
+set_align("sAlign", nSize, bSplitted)
+
+win:align
+align()\n return widget align: "client", "top", "bottom", "left", "right" or "none"
+
 #$pan=gui%.panel%s*%b()
-pan:add(list1, "top", height)\n "top" or "bottom"
-pan:add(list1, "left", width)\n "left" or "right"
 pan:client(list1)\n list or memo
 pan:size(width, height)
 pan:context_menu {'item1|func1', 'item2|func2'}
@@ -471,6 +474,7 @@ lst:size(width, height)\n Note: Changes either height or width (one of parameter
 lst:set_list_colour("#FFFFFF", "#000000")\n foreground, background
 lst:set_selected_item(index)
 lst:add_column('Title1', width)\n Note: If gui.list(true)
+
 lst:add_item ({'Caption1','Caption2'}, {data1, data2})
 lst:delete_item(index)
 lst:insert_item(index, {'Caption1','Caption2'}, {data1, data2})
@@ -638,6 +642,38 @@ sort (table [, comp])\n sorts in-place elements 1 to n, comp(v1,v2) should retur
 move (a1, f, e, t [,a2]) \n Moves elements from the table a1 to the table a2, performing the equivalent to the following multiple assignment: a2[t], ... = a1[f], ...,a1[e]. The default for a2 is a1. Returns the destination table a2.
 pack (...) \n Returns a new table with all arguments stored into keys 1, 2, etc. and with a field "n" with the total number of arguments. Note that the resulting table may not be a sequence, if some arguments are nil.
 unpack (list [, i ][, j]) \n Returns the elements from the given list. This function is equivalent to "return list[i], list[i+1], ···, list[j]". By default, i is 1 and j is #list.
+
+table.checkall
+table.contains
+table.create
+table.dedup
+table.filter
+table.find
+table.findkey
+table.foreach
+table.isarray
+table.keys
+table.map
+table.reduce
+table.values
+table.reverse
+
+checkall(table, function(v) end)
+contains(table, value)
+create(nseq[, nreq])\n return new table
+dedup(table)\n return array of unique values
+filter(table, function(k, v) end) 
+find(table, function(v) end)\n return first value when f(v) return true
+findkey(table, function(v) end)\n return first key or index when f(v) return true
+foreach(table, function(v) end)
+foreach(table, function(k,v) end, true)
+isarray(table)\n return true if table id indexed array
+keys(table)\n return array of keys
+map(table, function(k,v) end, true)
+map(table, function(v) end)
+reduce(table, function(a,v) return a+v end, init)
+values(table)\n return array of values
+reverse(table)\n revers array
 
 tonumber (e [, base])\n convert to number, returns number, nil if non-convertible, 2<=base<=36
 tostring (e)\n convert to string, returns string
@@ -4947,148 +4983,224 @@ styler.lengthDoc
 styler.initStyle
 styler.language
 
-gui.CBS.AUTOHSCROLL
-gui.CBS.DISABLENOSCROLL
-gui.CBS.DROPDOWN
-gui.CBS.DROPDOWNLIST
-gui.CBS.HASSTRINGS
-gui.CBS.LOWERCASE
-gui.CBS.NOINTEGRALHEIGHT
-gui.CBS.OEMCONVERT
-gui.CBS.OWNERDRAWFIXED
-gui.CBS.OWNERDRAWVARIABLE
-gui.CBS.SIMPLE
-gui.CBS.SORT
-gui.CBS.UPPERCASE
-gui.ECS.AUTOHSCROLL
-gui.ECS.AUTOVSCROLL
-gui.ECS.CENTER
-gui.ECS.LEFT
-gui.ECS.LOWERCASE
-gui.ECS.MULTILINE
-gui.ECS.NOHIDESEL
-gui.ECS.NUMBER
-gui.ECS.OEMCONVERT
-gui.ECS.PASSWORD
-gui.ECS.READONLY
-gui.ECS.RIGHT
-gui.ECS.UPPERCASE
-gui.ECS.WANTRETURN
-gui.HS.BDIAGONAL
-gui.HS.CROSS
-gui.HS.DIAGCROSS
-gui.HS.FDIAGONAL
-gui.HS.HORIZONTAL
-gui.HS.VERTICAL
-gui.PS.ALTERNATE
-gui.PS.DASH
-gui.PS.DASHDOT
-gui.PS.DASHDOTDOT
-gui.PS.DOT
-gui.PS.INSIDEFRAME
-gui.PS.NULL
-gui.PS.SOLID
-gui.PS.USERSTYLE
-gui.SO.ANSI_FIXED_FONT
-gui.SO.ANSI_VAR_FONT
-gui.SO.BLACK_BRUSH
-gui.SO.BLACK_PEN
-gui.SO.DEFAULT_PALETTE
-gui.SO.DEVICE_DEFAULT_FONT
-gui.SO.DKGRAY_BRUSH
-gui.SO.GRAY_BRUSH
-gui.SO.HOLLOW_BRUSH
-gui.SO.LTGRAY_BRUSH
-gui.SO.NULL_BRUSH
-gui.SO.NULL_PEN
-gui.SO.OEM_FIXED_FONT
-gui.SO.SYSTEM_FIXED_FONT
-gui.SO.SYSTEM_FONT
-gui.SO.WHITE_BRUSH
-gui.SO.WHITE_PEN
-gui.SS.BITMAP
-gui.SS.BLACKFRAME
-gui.SS.BLACKRECT
-gui.SS.CENTER
-gui.SS.CENTERIMAGE
-gui.SS.EDITCONTROL
-gui.SS.ELLIPSISMASK
-gui.SS.ENDELLIPSIS
-gui.SS.ENHMETAFILE
-gui.SS.ETCHEDFRAME
-gui.SS.ETCHEDHORZ
-gui.SS.ETCHEDVERT
-gui.SS.GRAYFRAME
-gui.SS.GRAYRECT
-gui.SS.ICON
-gui.SS.LEFT
-gui.SS.LEFTNOWORDWRAP
-gui.SS.NOPREFIX
-gui.SS.NOTIFY
-gui.SS.OWNERDRAW
-gui.SS.PATHELLIPSIS
-gui.SS.REALSIZECONTROL
-gui.SS.REALSIZEIMAGE
-gui.SS.RIGHT
-gui.SS.RIGHTJUST
-gui.SS.SIMPLE
-gui.SS.SUNKEN
-gui.SS.TYPEMASK
-gui.SS.USERITEM
-gui.SS.WHITEFRAME
-gui.SS.WHITERECT
-gui.SS.WORDELLIPSIS
-gui.TA.BASELINE
-gui.TA.BOTTOM
-gui.TA.CENTER
-gui.TA.LEFT
-gui.TA.NOUPDATECP
-gui.TA.RIGHT
-gui.TA.TOP
-gui.TA.UPDATECP
-gui.TA.V_BASELINE
-gui.TA.V_BOTTOM
-gui.TA.V_CENTER
-gui.TA.V_LEFT
-gui.TA.V_RIGHT
-gui.TA.V_TOP
-gui.TBS.AUTOTICKS
-gui.TBS.BOTH
-gui.TBS.BOTTOM
-gui.TBS.DOWNISLEFT
-gui.TBS.ENABLESELRANGE
-gui.TBS.FIXEDLENGTH
-gui.TBS.HORZ
-gui.TBS.LEFT
-gui.TBS.NOTHUMB
-gui.TBS.NOTICKS
-gui.TBS.REVERSED
-gui.TBS.RIGHT
-gui.TBS.TOOLTIPS
-gui.TBS.TOP
-gui.TBS.VERT
-gui.TVS.CHECKBOXES
-gui.TVS.DISABLEDRAGDROP
-gui.TVS.EDITLABELS
-gui.TVS.FULLROWSELECT
-gui.TVS.HASBUTTONS
-gui.TVS.HASLINES
-gui.TVS.INFOTIP
-gui.TVS.LINESATROOT
-gui.TVS.NOHSCROLL
-gui.TVS.NONEVENHEIGHT
-gui.TVS.NOSCROLL
-gui.TVS.NOTOOLTIPS
-gui.TVS.RTLREADING
-gui.TVS.SHOWSELALWAYS
-gui.TVS.SINGLEEXPAND
-gui.TVS.TRACKSELECT
-gui.UDS.ALIGNLEFT
-gui.UDS.ALIGNRIGHT
-gui.UDS.ARROWKEYS
-gui.UDS.AUTOBUDDY
-gui.UDS.HORZ
-gui.UDS.HOTTRACK
-gui.UDS.NOTHOUSANDS
-gui.UDS.SETBUDDYINT
-gui.UDS.WRAP
+gui.style_combobox.AUTOHSCROLL
+gui.style_combobox.DISABLENOSCROLL
+gui.style_combobox.DROPDOWN
+gui.style_combobox.DROPDOWNLIST
+gui.style_combobox.HASSTRINGS
+gui.style_combobox.LOWERCASE
+gui.style_combobox.NOINTEGRALHEIGHT
+gui.style_combobox.OEMCONVERT
+gui.style_combobox.OWNERDRAWFIXED
+gui.style_combobox.OWNERDRAWVARIABLE
+gui.style_combobox.SIMPLE
+gui.style_combobox.SORT
+gui.style_combobox.UPPERCASE
+
+gui.style_editbox.AUTOHSCROLL
+gui.style_editbox.AUTOVSCROLL
+gui.style_editbox.CENTER
+gui.style_editbox.LEFT
+gui.style_editbox.LOWERCASE
+gui.style_editbox.MULTILINE
+gui.style_editbox.NOHIDESEL
+gui.style_editbox.NUMBER
+gui.style_editbox.OEMCONVERT
+gui.style_editbox.PASSWORD
+gui.style_editbox.READONLY
+gui.style_editbox.RIGHT
+gui.style_editbox.UPPERCASE
+gui.style_editbox.WANTRETURN
+
+gui.style_hatch.BDIAGONAL
+gui.style_hatch.CROSS
+gui.style_hatch.DIAGCROSS
+gui.style_hatch.FDIAGONAL
+gui.style_hatch.HORIZONTAL
+gui.style_hatch.VERTICAL
+
+gui.style_label.BITMAP
+gui.style_label.BLACKFRAME
+gui.style_label.BLACKRECT
+gui.style_label.CENTER
+gui.style_label.CENTERIMAGE
+gui.style_label.EDITCONTROL
+gui.style_label.ELLIPSISMASK
+gui.style_label.ENDELLIPSIS
+gui.style_label.ENHMETAFILE
+gui.style_label.ETCHEDFRAME
+gui.style_label.ETCHEDHORZ
+gui.style_label.ETCHEDVERT
+gui.style_label.GRAYFRAME
+gui.style_label.GRAYRECT
+gui.style_label.ICON
+gui.style_label.LEFT
+gui.style_label.LEFTNOWORDWRAP
+gui.style_label.NOPREFIX
+gui.style_label.NOTIFY
+gui.style_label.OWNERDRAW
+gui.style_label.PATHELLIPSIS
+gui.style_label.REALSIZECONTROL
+gui.style_label.REALSIZEIMAGE
+gui.style_label.RIGHT
+gui.style_label.RIGHTJUST
+gui.style_label.SIMPLE
+gui.style_label.SUNKEN
+gui.style_label.TYPEMASK
+gui.style_label.USERITEM
+gui.style_label.WHITEFRAME
+gui.style_label.WHITERECT
+gui.style_label.WORDELLIPSIS
+
+gui.text_align.BASELINE
+gui.text_align.BOTTOM
+gui.text_align.CENTER
+gui.text_align.LEFT
+gui.text_align.NOUPDATECP
+gui.text_align.RIGHT
+gui.text_align.TOP
+gui.text_align.UPDATECP
+gui.text_align.V_BASELINE
+gui.text_align.V_BOTTOM
+gui.text_align.V_CENTER
+gui.text_align.V_LEFT
+gui.text_align.V_RIGHT
+gui.text_align.V_TOP
+
+gui.style_pen.ALTERNATE
+gui.style_pen.DASH
+gui.style_pen.DASHDOT
+gui.style_pen.DASHDOTDOT
+gui.style_pen.DOT
+gui.style_pen.INSIDEFRAME
+gui.style_pen.NULL
+gui.style_pen.SOLID
+gui.style_pen.USERSTYLE
+
+gui.style_trackbar.AUTOTICKS
+gui.style_trackbar.BOTH
+gui.style_trackbar.BOTTOM
+gui.style_trackbar.DOWNISLEFT
+gui.style_trackbar.ENABLESELRANGE
+gui.style_trackbar.FIXEDLENGTH
+gui.style_trackbar.HORZ
+gui.style_trackbar.LEFT
+gui.style_trackbar.NOTHUMB
+gui.style_trackbar.NOTICKS
+gui.style_trackbar.REVERSED
+gui.style_trackbar.RIGHT
+gui.style_trackbar.TOOLTIPS
+gui.style_trackbar.TOP
+gui.style_trackbar.VERT
+
+gui.style_tree.CHECKBOXES
+gui.style_tree.DISABLEDRAGDROP
+gui.style_tree.EDITLABELS
+gui.style_tree.FULLROWSELECT
+gui.style_tree.HASBUTTONS
+gui.style_tree.HASLINES
+gui.style_tree.INFOTIP
+gui.style_tree.LINESATROOT
+gui.style_tree.NOHSCROLL
+gui.style_tree.NONEVENHEIGHT
+gui.style_tree.NOSCROLL
+gui.style_tree.NOTOOLTIPS
+gui.style_tree.RTLREADING
+gui.style_tree.SHOWSELALWAYS
+gui.style_tree.SINGLEEXPAND
+gui.style_tree.TRACKSELECT
+
+gui.style_updown.ALIGNLEFT
+gui.style_updown.ALIGNRIGHT
+gui.style_updown.ARROWKEYS
+gui.style_updown.AUTOBUDDY
+gui.style_updown.HORZ
+gui.style_updown.HOTTRACK
+gui.style_updown.NOTHOUSANDS
+gui.style_updown.SETBUDDYINT
+gui.style_updown.WRAP
+
+gui.style_window.CAPTION
+gui.style_window.CHILD
+gui.style_window.CLIPCHILDREN
+gui.style_window.CLIPSIBLINGS
+gui.style_window.DISABLED
+gui.style_window.DLGFRAME
+gui.style_window.GROUP
+gui.style_window.HSCROLL
+gui.style_window.ICONIC
+gui.style_window.MAXIMIZE
+gui.style_window.MAXIMIZEBOX
+gui.style_window.MINIMIZE
+gui.style_window.MINIMIZEBOX
+gui.style_window.OVERLAPPED
+gui.style_window.OVERLAPPEDWINDOW
+gui.style_window.POPUP
+gui.style_window.SIZEBOX
+gui.style_window.SYSMENU
+gui.style_window.TABSTOP
+gui.style_window.THICKFRAME
+gui.style_window.TILED
+gui.style_window.TILEDWINDOW
+gui.style_window.VISIBLE
+gui.style_window.VSCROLL
+
+gui.style_window_ex.APPWINDOW
+gui.style_window_ex.COMPOSITED
+gui.style_window_ex.CONTEXTHELP
+gui.style_window_ex.CONTROLPARENT
+gui.style_window_ex.DLGMODALFRAME
+gui.style_window_ex.LAYERED
+gui.style_window_ex.LEFT
+gui.style_window_ex.LEFTSCROLLBAR
+gui.style_window_ex.LTRREADING
+gui.style_window_ex.MDICHILD
+gui.style_window_ex.NOACTIVATE
+gui.style_window_ex.NOINHERITLAYOUT
+gui.style_window_ex.NOPARENTNOTIFY
+gui.style_window_ex.NOREDIRECTIONBITMAP
+gui.style_window_ex.OVERLAPPEDWINDOW
+gui.style_window_ex.PALETTEWINDOW
+gui.style_window_ex.RIGHT
+gui.style_window_ex.RIGHTSCROLLBAR
+gui.style_window_ex.RTLREADING
+gui.style_window_ex.STATICEDGE
+gui.style_window_ex.TOOLWINDOW
+gui.style_window_ex.TOPMOST
+gui.style_window_ex.WINDOWEDGE
+
+gui.style_msgbox.ICON_STOP
+gui.style_msgbox.ICON_QUESTION
+gui.style_msgbox.ICON_INFORMATION
+gui.style_msgbox.ICON_HAND
+gui.style_msgbox.ICON_EXCLAMATION
+gui.style_msgbox.ICON_ASTERISK
+gui.style_msgbox.DEFBUTTON3
+gui.style_msgbox.DEFBUTTON2
+gui.style_msgbox.DEFBUTTON1
+gui.style_msgbox.BTN_YESNOCANCEL
+gui.style_msgbox.BTN_YESNO
+gui.style_msgbox.BTN_OKCANCEL
+gui.style_msgbox.BTN_OK
+gui.style_msgbox.BTN_ETRYCANCEL
+gui.style_msgbox.BTN_CANCELTRYCONTINUE
+gui.style_msgbox.BTN_ABORTRETRYIGNORE
+
+gui.style_tabs.BOTTOM
+gui.style_tabs.BUTTONS
+gui.style_tabs.FIXEDWIDTH
+gui.style_tabs.FLATBUTTONS
+gui.style_tabs.FOCUSNEVER
+gui.style_tabs.FOCUSONBUTTONDOWN
+gui.style_tabs.HOTTRACK
+gui.style_tabs.MULTILINE
+gui.style_tabs.MULTISELECT
+gui.style_tabs.OWNERDRAWFIXED
+gui.style_tabs.RAGGEDRIGHT
+gui.style_tabs.RIGHT
+gui.style_tabs.RIGHTJUSTIFY
+gui.style_tabs.SCROLLOPPOSITE
+gui.style_tabs.SINGLELINE
+gui.style_tabs.TABS
+gui.style_tabs.TOOLTIPS
+gui.style_tabs.VERTICAL

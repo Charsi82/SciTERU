@@ -24,7 +24,7 @@ DEFINES=-DUNICODE \
 -D_SCL_SECURE_NO_WARNINGS
 
 CXXFLAGS = -O2 -Wall -Wextra -municode -std=c++20 $(DEFINES) $(INCLUDES) 
-LIBDIR=-L ../addons/lua_src/src -L ../lexilla/bin
+LIBDIR=-L../addons/bin -L../lexilla/bin
 LIBS= -llua \
 -llexilla \
 -lgdi32 \
@@ -38,7 +38,7 @@ LIBS= -llua \
 -luxtheme \
 -luuid
 
-SRCDIRS :=src win32 ../scintilla/call ../scintilla/src ../scintilla/win32
+SRCDIRS := src win32 ../scintilla/call ../scintilla/src ../scintilla/win32
 SRCS := $(foreach dir,$(SRCDIRS), $(wildcard $(dir)/*.cxx))
 OBJS := $(addprefix $(OUTDIR)/,$(notdir $(SRCS:.cxx=.o)))
 

@@ -33,7 +33,7 @@
     <ClInclude Include="src\log.hpp" />
     <ClInclude Include="src\luabinder.hpp" />
     <ClInclude Include="src\resource.h" />
-    <ClInclude Include="src\Twl.hpp" />
+    <ClInclude Include="src\twl.hpp" />
     <ClInclude Include="src\twl_bitmap.hpp" />
     <ClInclude Include="src\twl_cntrls.hpp" />
     <ClInclude Include="src\twl_listview.hpp" />
@@ -217,7 +217,8 @@
       <LanguageStandard>stdcpp20</LanguageStandard>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
-      <DisableSpecificWarnings>4100;26454</DisableSpecificWarnings>
+      <DisableSpecificWarnings>
+      </DisableSpecificWarnings>
       <WarningLevel>Level3</WarningLevel>
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
     </ClCompile>

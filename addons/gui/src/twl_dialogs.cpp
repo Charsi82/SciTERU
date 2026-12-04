@@ -1,10 +1,8 @@
-// twl_dialogs.cpp
+﻿// twl_dialogs.cpp
 
 #include <shlobj.h>
 #include <algorithm>
 #include <string>
-
-#include "twl_utils.hpp"
 
 bool run_open_file_dialog(HWND win, std::wstring& result, const wchar_t* caption, std::wstring filter, bool multi)
 {

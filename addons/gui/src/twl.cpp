@@ -15,15 +15,12 @@
 #include <richedit.h>
 #include <list>
 #include <format>
-#include <cassert> // for assert
 #ifdef __GNUC__
 #include <memory>
 #endif
 
-#include "twl_utils.hpp"
 #include "twl.hpp"
 #include "twl_menu.hpp"
-#include "twl_cntrls.hpp"
 #include "twl_notify.hpp"
 #include "log.hpp"
 #include "twl_tdc.hpp"
@@ -68,6 +65,91 @@ void Rect::offset_by(int dx, int dy)
 	OffsetRect(static_cast<RECT*>(this), dx, dy);
 }
 
+#ifdef TFONT_IMPL
+/// TFont ///////////////
+TFont::TFont()
+{
+	m_pfont = new LOGFONT{};
+}
+
+TFont::~TFont()
+{
+	destroy();
+	delete m_pfont;
+	m_pfont = {};
+}
+
+void TFont::set(const wchar_t* spec, int sz, int ftype)
+//-------------------------------------------
+{
+	LOGFONT& lf = *m_pfont;  // define an alias...
+	int wt = FW_NORMAL;
+	lf.lfHeight = sz;
+	if (ftype & BOLD)  wt = FW_BOLD;
+	lf.lfWeight = wt;
+	lf.lfItalic = (ftype & ITALIC) ? TRUE : FALSE;
+	lf.lfOutPrecision = OUT_DEFAULT_PRECIS;
+	lf.lfCharSet = ANSI_CHARSET;
+	lf.lfQuality = PROOF_QUALITY;
+	lf.lfEscapement = 0;
+	lf.lfOrientation = 0;
+	lf.lfUnderline = 0;
+	lf.lfStrikeOut = 0;
+	lstrcpy(lf.lfFaceName, spec);
+	create();
+}
+
+void TFont::destroy()
+//---------------
+{
+	if (m_hand) DeleteObject(m_hand); m_hand = {};
+}
+
+void TFont::create()
+//------------------
+{
+	destroy();
+	m_hand = CreateFontIndirect(m_pfont);
+}
+
+void  TFont::set_name(const wchar_t* name)
+//-------------------------------
+{
+	memset(m_pfont->lfFaceName, 0, 32);
+	lstrcpy(m_pfont->lfFaceName, name);
+	create();
+}
+
+void  TFont::set_size(int pts)
+//----------------------------
+{
+	m_pfont->lfHeight = pts;
+	create();
+}
+
+void  TFont::set_bold()
+//-----------------------
+{
+	m_pfont->lfWeight = FW_BOLD;
+	create();
+}
+
+void  TFont::set_italic()
+//-----------------------
+{
+	m_pfont->lfItalic = TRUE;
+	create();
+}
+
+/// copy constructor
+//TFont& TFont::operator = (const TFont& f)
+////--------------------------------------
+//{
+//	memcpy(m_pfont, f.m_pfont, sizeof(LOGFONT));
+//	create();
+//	return *this;
+//}
+#endif
 /// TDC ///////////////
 
 TDC::TDC(TWin* ptr) :m_twin(ptr)
@@ -75,8 +157,9 @@ TDC::TDC(TWin* ptr) :m_twin(ptr)
 
 TDC::~TDC()
 {
-	if (m_pen) { DeleteObject(m_pen); m_pen = NULL; }
-	if (m_brush) { DeleteObject(m_brush); m_brush = NULL; }
+	if (m_pen) { DeleteObject(m_pen); m_pen = {}; }
+	if (m_brush) { DeleteObject(m_brush); m_brush = {}; }
+	//delete m_font; m_font = {};
 	kill();
 }
 
@@ -95,7 +178,7 @@ void TDC::release(TWin* pw)
 
 void TDC::kill()
 {
-	if (m_hdc) { DeleteDC(m_hdc); m_hdc = NULL; }
+	if (m_hdc) { DeleteDC(m_hdc); m_hdc = {}; }
 }
 
 HGDIOBJ TDC::select(HGDIOBJ obj) const
@@ -186,6 +269,11 @@ SIZE TDC::get_text_extent(const wchar_t* text)
 void TDC::draw_text(const wchar_t* msg, int x, int y) const
 {
 	TextOut(m_hdc, x, y, msg, lstrlen(msg));
+}
+
+void TDC::set_bkmode(bool opaque) const
+{
+	SetBkMode(m_hdc, opaque? OPAQUE :TRANSPARENT);
 }
 
 void TDC::move_to(int x, int y) const
@@ -470,14 +558,19 @@ void TWin::set_transparent(int percent)
 	update();
 }
 
-//void TWin::to_foreground() const
-//{
-//	SetForegroundWindow(m_hwnd);
-//}
+void TWin::to_foreground() const
+{
+	SetForegroundWindow(m_hwnd);
+}
 
 void TWin::set_focus() const
 {
 	SetFocus(m_hwnd);
+}
+
+void TWin::to_top() const
+{
+	BringWindowToTop(m_hwnd);
 }
 
 void TWin::mouse_capture(bool do_grab) const
@@ -493,7 +586,7 @@ void TWin::close() const
 
 int TWin::get_id() const
 {
-	return GetWindowLongPtr(m_hwnd, GWL_ID);
+	return (int)GetWindowLongPtr(m_hwnd, GWL_ID);
 }
 
 void TWin::resize(int x0, int y0, int w, int h) const
@@ -531,9 +624,10 @@ bool TWin::visible() const
 	return IsWindowVisible(m_hwnd);
 }
 
-void TWin::set_parent(TWin* w) const
+void TWin::set_parent_win(TWin* form)
 {
-	SetParent(m_hwnd, w ? w->handle() : NULL);
+	m_form = static_cast<TEventWindow*>(form);
+	SetParent(m_hwnd, form ? form->handle() : NULL);
 }
 
 void TEventWindow::set_statusbar(int parts, int* widths)
@@ -554,7 +648,7 @@ void TEventWindow::set_statusbar(int parts, int* widths)
 			GetModuleHandle(NULL),   // Application instance handle
 			NULL                     // No additional data
 		);
-		SendDlgItemMessage(handle(), statusbar_id, SB_SETPARTS, parts, (LPARAM)widths);
+		SendDlgItemMessage(handle(), static_cast<int>(statusbar_id), SB_SETPARTS, parts, (LPARAM)widths);
 		TWin* pSBar = new TWin(hWndStatus);
 		pSBar->align(Alignment::alBottom);
 		add(pSBar);
@@ -564,15 +658,16 @@ void TEventWindow::set_statusbar(int parts, int* widths)
 void TEventWindow::set_statusbar_text(int part_id, const wchar_t* str)
 {
 	if (statusbar_id)
-		SendDlgItemMessage(handle(), statusbar_id, SB_SETTEXT, part_id, (LPARAM)str);
+		SendDlgItemMessage(handle(), static_cast<int>(statusbar_id), SB_SETTEXT, part_id, (LPARAM)str);
 }
 
 void TEventWindow::set_statusbar_bkcolor(COLORREF clr)
 {
 	if (statusbar_id)
 	{
-		SetWindowTheme(GetDlgItem(handle(), statusbar_id), L"", L"");
-		SendDlgItemMessage(handle(), statusbar_id, SB_SETBKCOLOR, 0, (LPARAM)clr);
+		constexpr auto emptyString = L"";
+		SetWindowTheme(GetDlgItem(handle(), static_cast<int>(statusbar_id)), emptyString, emptyString);
+		SendDlgItemMessage(handle(), static_cast<int>(statusbar_id), SB_SETBKCOLOR, 0, (LPARAM)clr);
 	}
 }
 
@@ -601,12 +696,12 @@ void TEventWindow::set_tooltip(int id, const wchar_t* tiptext, const wchar_t* ca
 	if (caption) SendMessage(hwTooltip, TTM_SETTITLE, icon, (LPARAM)caption);
 }
 
-DWORD TWin::get_style() const
+LONG_PTR TWin::get_style() const
 {
 	return GetWindowLongPtr(m_hwnd, GWL_STYLE);
 }
 
-void TWin::set_style(DWORD s) const
+void TWin::set_style(LONG_PTR s) const
 {
 	SetWindowLongPtr(m_hwnd, GWL_STYLE, s);
 }
@@ -617,39 +712,9 @@ LRESULT TWin::send_msg(UINT msg, WPARAM wparam, LPARAM lparam) const
 	return SendMessage(m_hwnd, msg, wparam, lparam);
 }
 
-int TWin::message(const wchar_t* msg, int type)
+int TWin::message(const wchar_t* msg, const wchar_t* title, int flags)
 {
-	enum
-	{
-		MSG_WARNING = 1, MSG_ERROR, MSG_QUERY
-	};
-	int flags = MB_OK;
-	const wchar_t* title = L"Message";
-	switch (type)
-	{
-	case MSG_ERROR:
-	{
-		flags = MB_ICONERROR | MB_OK;
-		title = L"Error";
-	}
-	break;
-
-	case MSG_WARNING:
-	{
-		flags = MB_ICONEXCLAMATION | MB_OKCANCEL;
-		title = L"Warning";
-	}
-	break;
-
-	case MSG_QUERY:
-	{
-		flags = MB_YESNO;
-		title = L"Query";
-	}
-	break;
-	}
-	const int retval = (type == MSG_QUERY) ? IDYES : IDOK;
-	return MessageBox({}, msg, title, flags) == retval;
+	return MessageBox({}, msg, title, flags);
 }
 
 void TWin::on_top() const  // *add 0.9.4
@@ -659,19 +724,18 @@ void TWin::on_top() const  // *add 0.9.4
 
 //-TEventWindow class member definitions--
 TEventWindow::TEventWindow(const wchar_t* caption, TWin* parent, DWORD style_extra, bool is_child, DWORD style_override) :
-	m_style_extra(style_extra), statusbar_id{}, m_children{}, m_client(nullptr) //, m_hACCEL(NULL)
+	m_style_extra(style_extra)
 {
 	set_defaults();
 	if (style_override != (DWORD)(-1)) m_style = style_override;
 	create_window(caption, parent, is_child);
-	//m_dc->set_text_align(0);
 	enable_resize(true);
 	log_add(std::format("TEventWindow 0x{}", (size_t)this).c_str());
 }
 
 void TEventWindow::create_window(const wchar_t* caption, TWin* parent, bool is_child)
 {
-	HWND hParent = NULL;
+	HWND hParent = {};
 	if (parent)
 	{
 		hParent = parent->handle();
@@ -679,10 +743,9 @@ void TEventWindow::create_window(const wchar_t* caption, TWin* parent, bool is_c
 	}
 	HWND hWnd = CreateWindowEx(m_style_extra, EW_CLASSNAME, caption, m_style,
 		CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,
-		hParent, NULL, hInst, this);
+		hParent, {}, hInst, this);
 	set(hWnd);
 	align(Alignment::alNone);
-	//set_window();
 }
 
 void TEventWindow::set_defaults()
@@ -690,12 +753,12 @@ void TEventWindow::set_defaults()
 	m_style = WS_OVERLAPPEDWINDOW;
 	m_bk_color = GetSysColor(COLOR_BTNFACE);
 	m_bkgnd_brush = CreateSolidBrush(m_bk_color);
-	m_hmenu = NULL;
-	m_hpopup_menu = NULL;
+	m_hmenu = {};
+	m_hpopup_menu = {};
 	m_timer = 0;
-	m_dispatcher = nullptr;
+	m_dispatcher.reset();
 	m_child_messages = false;
-	m_old_cursor = LoadCursor(NULL, IDC_ARROW);
+	m_old_cursor = LoadCursor({}, IDC_ARROW);
 	cursor(CursorType::ARROW);
 }
 
@@ -820,9 +883,9 @@ void TEventWindow::cursor(CursorType curs)
 	SetCursor(new_cursor);
 }
 
-UINT TEventWindow::next_id() const
+ULONGLONG TEventWindow::next_id() const
 {
-	static UINT ctrl_id = 100;
+	static ULONGLONG ctrl_id = 100;
 	return ctrl_id++;
 }
 
@@ -910,13 +973,17 @@ enum { uIDtimer = 100 };
 
 void TEventWindow::create_timer(int msec)
 {
-	if (m_timer) kill_timer();
+	kill_timer();
 	m_timer = SetTimer(handle(), uIDtimer, msec, NULL);
 }
 
 void TEventWindow::kill_timer()
-{
-	KillTimer(handle(), uIDtimer);
+{	
+	if (m_timer)
+	{
+		KillTimer(handle(), uIDtimer);
+		m_timer = {};
+	}
 }
 
 constexpr int WM_QUIT_LOOP = 0x999;
@@ -954,14 +1021,15 @@ LRESULT TEventWindow::run()
 
 void TEventWindow::quit(int retcode)
 {
+	kill_timer();
 	PostMessage(handle(), WM_QUIT_LOOP, retcode, 0);
+	//send_msg(WM_DESTROY);
 }
 
 TEventWindow::~TEventWindow()
 {
 	log_add(std::format("~TEventWindow 0x{}", (size_t)this).c_str());
 	//DestroyAcceleratorTable(m_hACCEL);
-	if (m_timer) kill_timer();
 	int i = 0;
 	for (const auto win : m_children)
 	{
@@ -971,8 +1039,8 @@ TEventWindow::~TEventWindow()
 		}
 		catch ([[maybe_unused]] const std::exception& ex)
 		{
-			//std::string fmt = std::format("del list item {} 0x{:x} : {}", ++i, (size_t)win, ex.what());
-			//log_add(fmt.c_str());
+			std::string fmt = std::format("del list item {} 0x{:x} : {}", ++i, (size_t)win, ex.what());
+			log_add(fmt.c_str());
 		};
 	}
 	m_children.clear();
@@ -1004,19 +1072,19 @@ void TEventWindow::set_icon_from_window(TWin* win)
 void TEventWindow::size()
 {
 	if (statusbar_id)
-		SendDlgItemMessage(handle(), statusbar_id, WM_SIZE, 0, 0);
+		SendDlgItemMessage(handle(), static_cast<int>(statusbar_id), WM_SIZE, 0, 0);
 
-	size_t n = m_children.size();
+	int n = static_cast<int>(m_children.size());
 	if (n == 0) return;
 	Rect m;
 	get_client_rect(m);
 	//if (m_tool_bar) m.top += m_tool_bar->height();  //*6
 	// we will only be resizing _visible_ windows with explicit alignments.
-	for (const auto win : m_children)
+	for (const auto& win : m_children)
 		if (win->align() == Alignment::alNone || !win->visible()) n--;
 	if (n == 0) return;
 	HDWP hdwp = BeginDeferWindowPos(n);
-	for (const auto win : m_children)
+	for (const auto& win : m_children)
 	{
 		if (!win->visible()) continue; //*new
 		Rect wrt;
@@ -1207,7 +1275,7 @@ LRESULT TEventWindow::run_wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
 				break;
 
 			case SB_ENDSCROLL: // end of scroll or click on scrollbar, wParam is 0
-				scroll(ctrlID, SendMessage((HWND)lParam, TBM_GETPOS, 0, 0));
+				scroll(ctrlID, (int)SendMessage((HWND)lParam, TBM_GETPOS, 0, 0));
 			}
 		}
 		return 0;

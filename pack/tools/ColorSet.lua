@@ -10,7 +10,7 @@ version 1.3
      command.mode.6.*=subsystem:lua,savebefore:no
 
   Note: Needed gui.dll
---]]-------------------------------------------------- #ff80ff
+--]]--------------------------------------------------
 require 'gui'
 
 local colour = props["CurrentSelection"]

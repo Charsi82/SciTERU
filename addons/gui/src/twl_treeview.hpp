@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 class TTreeView : public TNotifyWin, public THasIconWin
 {
@@ -18,7 +18,7 @@ public:
 	HANDLE get_item_parent(HANDLE item);
 	HANDLE get_selected();
 	HANDLE get_item_by_name(const wchar_t*, HANDLE);
-	const std::vector<int> iterate_item(HANDLE itm);
+	std::vector<int> iterate_item(HANDLE itm);
 	void clear();
 	std::wstring get_item_text(HANDLE);
 	void set_item_text(void* itm, const wchar_t* str);

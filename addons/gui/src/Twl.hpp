@@ -6,15 +6,15 @@
 
 #pragma once
 // int to void*
-#pragma warning (disable: 4312)
+//#pragma warning (disable: 4312)
 // lua_integer to int
-#pragma warning (disable: 4244)
+//#pragma warning (disable: 4244)
 // size_t to int
-#pragma warning (disable: 4267)
+//#pragma warning (disable: 4267)
 // warnings about 'int' to 'bool' conversions can be suppressed
-#pragma warning (disable: 4800)
+//#pragma warning (disable: 4800)
 // returnig value ignored
-#pragma warning (disable: 6031)
+//#pragma warning (disable: 6031)
 
 class TWin;
 using ChildList = std::list<TWin*>;
@@ -67,11 +67,10 @@ public:
 	void  set_int(int id, int val) const;
 	int   get_int(int id) const;
 	int   get_ctrl_id() const;
-	//std::unique_ptr<TWin> get_active_window();
-	//std::unique_ptr<TWin> get_foreground_window();
-	//void  to_foreground() const;
 	int   get_id() const;
 	void  set_focus() const;
+	void  to_top() const;
+	void  to_foreground() const;
 	void  mouse_capture(bool do_grab) const;
 	void  resize(int x0, int y0, int w, int h) const;
 	void  resize(const Rect& rt) const;
@@ -82,17 +81,16 @@ public:
 	virtual void  show(int how = SW_SHOW);
 	virtual void  hide();
 	bool  visible() const;
-	void  set_parent(TWin* w = nullptr) const;
-	DWORD get_style() const;
-	void  set_style(DWORD s) const;
+	LONG_PTR get_style() const;
+	void  set_style(LONG_PTR s) const;
 	LRESULT send_msg(UINT msg, WPARAM wparam = 0, LPARAM lparam = 0) const;
 	void  close() const;
-	static int message(const wchar_t* msg, int type = 0);
+	static int message(const wchar_t* msg, const wchar_t* title = nullptr, int flags = 0);
 	Alignment align() const { return m_align; }
 	void align(Alignment a, int size = 0);
 	bool set_enable(bool state) const;
 	TEventWindow* get_parent_win() const { return m_form; };
-	void set_parent_win(TEventWindow* form) { m_form = form; };
+	void set_parent_win(TWin* form = nullptr);
 	void remove_transparent() const;
 	void set_transparent(int);
 
@@ -103,83 +101,27 @@ private:
 };
 
 class TDC;
-/////// Wrapping up the Windows Device Context
-//class TDC
-//{
-//public:
-//	TDC(TWin* ptr);
-//	~TDC();
-//	void set_hdc(HDC hdc) { m_hdc = hdc; }
-//	HDC get_hdc() const { return m_hdc; }
-//	void set_twin(TWin* w) { m_twin = w; }
-//	void get(TWin* pw = nullptr);
-//	void release(TWin* pw = nullptr);
-//	void kill();
-//
-//	HGDIOBJ select(HGDIOBJ obj) const;
-//	void select_stock(int val);
-//	void reset_pen();
-//
-//	void xor_pen(bool on_off) const;
-//	// this changes both the _pen_ and the _text_ colour
-//	void set_back_color(COLORREF clr) const;
-//	void set_text_color(int r, int g, int b);
-//	void set_text_color(COLORREF rgb);
-//	void set_pen(COLORREF rgb = 0, int width = 0, DWORD style = PS_SOLID);
-//
-//	void set_solid_brush(COLORREF rgb = 0);
-//	void set_hatch_brush(int style, COLORREF rgb = 0);
-//
-//	// wrappers around common graphics calls
-//	void set_text_align(int flags);
-//	SIZE get_text_extent(const wchar_t* text);
-//	void draw_text(const wchar_t* msg, int x = 0, int y = 0) const;
-//	void move_to(int x, int y) const;
-//	void line_to(int x, int y) const;
-//	void rectangle(const Rect& rt) const;
-//	void ellipse(const Rect& rt) const;
-//	void round_rect(const Rect& rt, int rw, int rh) const;
-//	void chord(int x1, int y1, int x2, int y2, int x3, int y3, int x4, int y4) const;
-//	void bmp() const;
-//	void bmp_save() const;
-//	void polyline(const Point* pts, int npoints) const;
-//	void polygone(const Point* pts, int npoints) const;
-//	void polybezier(const Point* pts, DWORD npoints) const;
-//	void draw_focus_rect(const Rect& rt) const;
-//	void draw_line(const Point& p1, const Point& p2) const;
-//	void set_pixel(int x, int y, COLORREF clr) const;
-//
-//private:
-//	//Handle m_hdc, m_pen, m_font, m_brush;
-//	HDC m_hdc;
-//	HPEN m_pen;
-//	HBRUSH m_brush;
-//	TWin* m_twin;
-//};
-
 enum class CursorType { RESTORE, ARROW, HOURGLASS, SIZE_VERT, SIZE_HORZ, CROSS, HAND, UPARROW };
 
 class TEventWindow : public TWin
 {
 	POINT m_fixed_size;
-	//Handle m_accel;
-	//std::unique_ptr<TDC> m_dc;
-	DWORD m_style_extra;
-	int statusbar_id;
+	ULONGLONG statusbar_id{};
 	HCURSOR m_old_cursor;
-	ChildList m_children;
+	ChildList m_children{};
+	DWORD m_style_extra;
 	bool m_do_resize;
 	bool m_child_messages;
 	std::unique_ptr<MessageHandler> m_dispatcher;
+	TWin* m_client{};
 
 protected:
-	HBRUSH m_bkgnd_brush;
-	HMENU m_hmenu;
-	HMENU m_hpopup_menu;
-	UINT_PTR m_timer;
-	DWORD m_style;
-	COLORREF m_bk_color;
-	TWin* m_client;
+	HBRUSH m_bkgnd_brush{};
+	HMENU m_hmenu{};
+	HMENU m_hpopup_menu{};
+	UINT_PTR m_timer{};
+	DWORD m_style{};
+	COLORREF m_bk_color{};
 	//HACCEL m_hACCEL;
 
 public:
@@ -190,8 +132,10 @@ public:
 		TM_SCREEN_WIDTH, TM_SCREEN_HEIGHT, TM_END
 	};
 	explicit TEventWindow(const wchar_t* caption, TWin* parent = nullptr, DWORD style_extra = 0, bool is_child = false, DWORD style_override = -1);
-	TEventWindow(TEventWindow& rhs) = delete;
-	TEventWindow& operator=(TEventWindow& rhs) = delete;
+	TEventWindow(const TEventWindow& rhs) = delete;
+	TEventWindow(TEventWindow&& rhs) = delete;
+	TEventWindow& operator=(const TEventWindow& rhs) = delete;
+	TEventWindow& operator=(TEventWindow&& rhs) = delete;
 	virtual ~TEventWindow();
 
 	POINT fixed_size() const;
@@ -231,7 +175,7 @@ public:
 	void quit(int retcode = 0);
 	int metrics(int ntype);
 	void cursor(CursorType curs);
-	UINT next_id() const;
+	ULONGLONG next_id() const;
 	//HACCEL GetAcceleratorTable() const { return m_hACCEL; }
 
 	//-----------Event Handling-------------------

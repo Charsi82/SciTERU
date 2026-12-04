@@ -30,11 +30,11 @@ return function(tabs, panel_width, colorback, colorfore)
 
 	local list_favorites = tab0:add_list(true)
 	list_favorites:set_align("bottom", list_dir_height, true)
-	list_favorites:add_column("Избранное", panel_width)
+	list_favorites:add_column(L"Favorites", panel_width)
 	if colorback then list_favorites:set_list_colour(colorfore, colorback) end
 
-	local lbl = tab0:add_label(0x4)
-	lbl:set_align("bottom", 2)
+	-- local lbl = tab0:add_label(gui.style_label.BLACKRECT) 
+	-- lbl:set_align("bottom", 2)
 	local list_dir = tab0:add_list(false, false)
 	list_dir:set_align()
 	list_dir:set_theme(true)

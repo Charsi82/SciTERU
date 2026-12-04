@@ -442,11 +442,11 @@ end
 -- красивая сериализация таблицы
 local processed = {}
 function serializeTable(t, indent)
+	if type(t) ~= 'table' then return tostring(t) end
 	indent = indent or 0
 	if indent == 0 then processed = {} end
 	local spacing = string.rep("  ", indent)
 	local result = {}
-
 	-- Проверяем, пустая ли таблица
 	if next(t) == nil then return "{}" end
 
@@ -467,7 +467,8 @@ function serializeTable(t, indent)
 				end
 			end
 		else
-			table.insert(result, type(v) == "string" and string.format("%q", v) or tostring(v))
+			-- table.insert(result, type(v) == "string" and string.format("%q", v) or tostring(v))
+			table.insert(result, type(v) == "string" and string.format("%q", v) or (math.type(v)=='integer' and props['values.to.hex']=='1' and string.format("0x%X", v) or tostring(v)))
 		end
 		table.insert(result, ",\n")
 	end
@@ -533,7 +534,7 @@ end
 
 function string.split(s, sep)
 	local t = {}
-	if not sep then sep = " " end
-	s:gsub("[^"..sep.."]*", function(ch) t[#t+1]=ch end)
+	local patt = sep == '' and utf8.charpattern or ("[^"..(sep or ' ').."]*")
+	s:gsub(patt, function(ch) t[#t+1]=ch end)
 	return t
 end

@@ -28,7 +28,7 @@ GdkPixbuf *PixBuffer(const char **xpm) {
 	// Replace gdk_pixbuf_new_from_xpm_data which may be deprecated or removed.
 	// Only handles images that are a static part of this executable and have the same format.
 	constexpr size_t bytesPerPixel = 4;
-	
+
 	// Read the XPM parameters
 	int height = 1;
 	int width = 1;
@@ -57,7 +57,7 @@ GdkPixbuf *PixBuffer(const char **xpm) {
 			col[3] = 0xffU;
 		}
 	}
-	
+
 	// Read the pixels
 	const int stride = gdk_pixbuf_get_rowstride(pixbuf);
 	guchar *pixels = gdk_pixbuf_get_pixels(pixbuf);

@@ -36,10 +36,10 @@
 <h3>Описание</h3>
 
 <p>GUI.dll — это библиотека Lua, реализующая функции окон и виджетов, а также некоторые прочие функции.<br />
-<b>Предназначена ТОЛЬКО для работы с редактором SciTE!</b><br />
-Примеры использования смотрим в файлах SideBar_tab*.lua и win_integrator.lua.<br />
+<br />
+Примеры использования смотрим в файлах tools\SideBar_tab*.lua и tools\win_integrator.lua или GUI Example*.lua в текущей папке.<br />
 Вкладка Test, реализованная в файле SideBar_tab4.lua, активируется параметром <b>'sidebar.demo'</b> со значением 1.<br />
-Функции, задающие цвет чего-либо, принимают аргумент в виде строки "#RRGGBB" или числа 0xFFFFFF.
+Функции, задающие цвет чего-либо, принимают аргумент в виде строки "#RRGGBB" или шестнадцатиричного числа 0xFFFFFF.
 </p>
 
 <h3>Подключение</h3>
@@ -123,13 +123,14 @@ end
 
 <tr><td>
 	<p class="head">
-		<dfn id="gui.message">gui.message('text', 'message')</dfn><br />
+		<dfn id="gui.message">gui.message(sMessage, [sOptCaption = 'Сообщение'], [optStyle = 0])</dfn><br />
 	</p>
 	<p>
 		<b>Описание:</b><br />
-		&nbsp;&nbsp;Показывает окно с текстовым сообщением.<br />
-		&nbsp;&nbsp;Второй аргумент задаёт тип окна: "message", "warning", "error", "query".<br />
-		&nbsp;&nbsp;Возвращает логическое значение ответа.
+		&nbsp;&nbsp;Показывает окно с текстовым сообщением sMessage.<br />
+		&nbsp;&nbsp;Второй аргумент задаёт заголовок.<br />
+		&nbsp;&nbsp;Третий аргумент задаёт стиль в виде суммы констант gui.style_msgbox. По умолчанию gui.style_msgbox.BTN_OK.<br />
+		&nbsp;&nbsp;Возвращает номер нажатой кнопки.
 		</p>
 </td></tr>
 
@@ -313,8 +314,10 @@ end
 	<p>
 		<b>Описание:</b><br />
 		&nbsp;&nbsp;Возвращает объект окна рабочего стола.<br />
-		&nbsp;&nbsp;Может быть использовано для получения размера экрана в пикселях.<br />
-		<div class="example">print(gui.desktop():size())</div>
+		&nbsp;&nbsp;Может быть использовано для получения размера экрана в пикселях или центрирования окна приложения.<br />
+		<div class="example">print(gui.desktop():size())<br />
+		-- располагаем wnd по центру рабочего стола<br />
+		gui.desktop():center(wnd)</div>
 		</p>
 </td></tr>
 
@@ -338,7 +341,7 @@ end
 	</p>
 	<p>
 		<b>Описание:</b><br />
-		&nbsp;&nbsp;Только для редактора SciTE!<br />
+		&nbsp;&nbsp;<b>Только для редактора SciTE!</b><br />
 		&nbsp;&nbsp;Вызов без аргументов скрывает боковую панель, если она отображается.<br />
 		&nbsp;&nbsp;Иначе прикрепляет созданную панель со стороны, указанной вторым аргументом ("left" или "right")<br />
 		<div class="example">local sb_panel = gui.panel(200)<br />gui.set_panel(sb_panel, "left" )</div>
@@ -347,26 +350,26 @@ end
 
 <tr><td>
 	<p class="head">
-		<dfn id="gui.panel">gui.panel()<br />
-		gui.panel(width)</dfn>
+		<dfn id="gui.panel">gui.panel([width = 100])</dfn>
 	</p>
 	<p>
 		<b>Описание:</b><br />
-		&nbsp;&nbsp;Только для редактора SciTE!<br />
-		&nbsp;&nbsp;Создаёт новую панель с указанной шириной. Ширина по умолчанию 100 пикселов.
+		&nbsp;&nbsp;Создаёт новую панель с указанной шириной. Ширина по умолчанию 100 пикселов.<br />
+		&nbsp;&nbsp;Для создания присоединённой панели с выравниванием используется метод <a href="#wnd:add_panel">wnd:add_panel()</a>.<br />
 		</p>
 </td></tr>
 
 <tr><td>
 	<p class="head">
 		<dfn id="gui.window">gui.window()<br />
-		gui.window("SideBar", style)</dfn>
+		gui.window("SideBar", style, styleEX)</dfn>
 	</p>
 	<p>
 		<b>Описание:</b><br />
 		&nbsp;&nbsp;Создаёт новое окно с указанным заголовком и стилем.<br />
-		&nbsp;&nbsp;Ширина по умолчанию 100 пикселов.<br />
-		&nbsp;&nbsp;Стиль по умолчанию WS_CAPTION + WS_SYSMENU. <a href="https://learn.microsoft.com/ru-ru/windows/win32/winmsg/window-styles">Подробнее о стилях</a>.<br />
+		&nbsp;&nbsp;Стиль style по умолчанию WS_CAPTION | WS_SYSMENU | WS_MAXIMIZEBOX | WS_MINIMIZEBOX | WS_THICKFRAME.<br />
+		&nbsp;&nbsp;Расширенный стиль styleEX по умолчанию WS_EX_OVERLAPPEDWINDOW. <a href="https://learn.microsoft.com/ru-ru/windows/win32/winmsg/window-styles">Подробнее о стилях</a>.<br />
+		&nbsp;&nbsp;Стили в скрипте можно задать как сумму констант из таблицы gui.style_window и gui.style_window_ex.<br />
 		&nbsp;&nbsp;Иконка окна автоматически копируется из окна редактора.<br />
 		</p>
 </td></tr>
@@ -560,18 +563,6 @@ end
 
 <tr><td>
 	<p class="head">
-		<dfn id="wnd:add">wnd:add(widget, sAligment = "client", nSize = 100, bSplitted = true)</dfn>
-	</p>
-	<p>
-		<b>Описание:</b><br />
-		&nbsp;&nbsp;Добавляет к окну wnd панель или виджет widget с выравниванием sAligment ("top", "bottom", "left", "right" - пристаковано к указанной стороне,<br />
-		&nbsp;&nbsp;"none" - без стыковки, "client" - заполняет всё свободное место) и размером nSize (по умолчанию 100).<br />
-		&nbsp;&nbsp;Если задано выравнивание со стыковкой и установлен bSplitted, то будет создан сплиттер для изменения размеров дочернего окна.
-		</p>
-</td></tr>
-
-<tr><td>
-	<p class="head">
 		<dfn id="wnd:remove_child">wnd:remove_child(child_window)</dfn>
 	</p>
 	<p>
@@ -645,20 +636,6 @@ end
 		</p>
 </td></tr>
 
-<tr><td>
-	<p class="head">
-		<dfn id="wnd:set_tiptext">wnd:set_tiptext(ctrlID, "tiptext", "optCaption" = '', optBoolBaloon = false, optBoolCloseBtn = false, optIconType = 0)</dfn>
-	</p>
-	<p>
-		<b>Описание:</b><br />
-		&nbsp;&nbsp;Добавляет для виджета с идентификатором ctrlID всплывающее окно подсказки с указанным текстом.<br />
-		&nbsp;&nbsp;Опциональные аргументы: "optCaption" - заголовок (по умолчанию пустой),<br />
-		&nbsp;&nbsp;optBoolBaloon - стиль окна подсказки Baloon (по умолчанию false),<br />
-		&nbsp;&nbsp;optBoolCloseBtn - кнопка закрытия для стиля Baloon (по умолчанию false),<br />
-		&nbsp;&nbsp;optIconType - инонка окна подсказки для стиля Baloon (значения от 0 до 6, по умолчанию 0),<br />
-		</p>
-</td></tr>
-
 </table>
 
 <h3>События окон и панелей</h3>
@@ -678,9 +655,8 @@ end
 	</p>
 	<p>
 		<b>Описание:</b><br />
-		&nbsp;&nbsp;Устанавливает колбек на событие закрытия окна.<br />
-		&nbsp;&nbsp;<b>Необходимо устанавливать!</b> Иначе окно при закрытии будет не уничтожено, а только скрыто, и при этом цикл обработки сообщений окна не будет прерван.<br />
-		&nbsp;&nbsp;<div class="example">wnd:on_close(function() wnd:quit() end)</div><br />
+		&nbsp;&nbsp;Устанавливает колбек на событие закрытия окна. Если не установить, окно закроется автоматически.
+		&nbsp;&nbsp;<div class="example">wnd:on_close(function() wnd:quit() end)</div>
 	</p>
 </td></tr>
 
@@ -920,8 +896,7 @@ end
 	link:size(150, 20)<br /><br />
 	local link = tab4:add_link("Go to &lt;a href=\"file://D:\\\"&gt;disk D:\\&lt;/a&gt;")<br />
 	link:position(175, 30)<br />
-	link:size(150, 20)</div><br />
-		
+	link:size(150, 20)</div>
 </p></td></tr>
 
 <tr><td>
@@ -935,13 +910,35 @@ end
 
 <tr><td>
 	<p class="head">
-		<dfn id="wnd:set_align">widget:set_align(sAlign, nSize)</dfn>
+		<dfn id="wnd:add_panel">wnd:add_panel([sAlign = "client"], [nSize = 100], [bSplitted = false])</dfn>
+	</p>
+	<p>
+		<b>Описание:</b><br />
+		&nbsp;&nbsp;Добавляет панель на окно\панель wnd.<br />
+		&nbsp;&nbsp;Выравнивание sAlign - "client" (по умолчанию, заполняет всё свободное место), "top", "bottom", "left", "right" (пристыкована к указанной стороне).<br />
+		&nbsp;&nbsp;Размер nSize (по умолчанию 100) устанавливается при выравнивании "top" и "bottom" как высота виджета, при "left" и "right" - как ширина.<br />
+		&nbsp;&nbsp;Если задано выравнивание со стыковкой и установлен bSplitted, то будет создан сплиттер для изменения размеров панели.
+</p></td></tr>
+
+<tr><td>
+	<p class="head">
+		<dfn id="wnd:set_align">child_window:set_align([sAlign = "client"], [nSize = 100], [bSplitted = false])</dfn>
 	</p>
 	<p>
 		<b>Описание:</b><br />
 		&nbsp;&nbsp;Устанавливает для виджета способ размещения на окне\панели.<br />
-		&nbsp;&nbsp;выравнивание sAlign - "client"(по умолчанию), "top", "bottom", "none", "left", "right".<br />
+		&nbsp;&nbsp;Выравнивание sAlign - "client" (по умолчанию, заполняет всё свободное место), "top", "bottom", "left", "right" (пристыкован к указанной стороне) или "none" (без стыковки).<br />
 		&nbsp;&nbsp;Размер nSize (по умолчанию 100) устанавливается при выравнивании "top" и "bottom" как высота виджета, при "left" и "right" - как ширина.<br />
+		&nbsp;&nbsp;Если задано выравнивание со стыковкой и установлен bSplitted, то будет создан сплиттер для изменения размеров дочернего окна.
+</p></td></tr>
+
+<tr><td>
+	<p class="head">
+		<dfn id="wnd:align">child_window:align()</dfn>
+	</p>
+	<p>
+		<b>Описание:</b><br />
+		&nbsp;&nbsp;Возвращает тип выравнивания - "client", "top", "bottom", "left", "right" или "none".<br />
 </p></td></tr>
 
 <tr><td>
@@ -1038,11 +1035,14 @@ end
 
 <tr><td>
 	<p class="head">
-		<dfn id="tabbar:tab_fixedwidth">tabbar:tab_fixedwidth()<br />tabbar:tab_fixedwidth(bIsFixed)</dfn>
+		<dfn id="tabbar:tab_style">tabbar:tab_style(style, bool)</dfn>
 	</p>
 	<p>
 		<b>Описание:</b><br />
-		&nbsp;&nbsp;Получает или задаёт фиксированные по ширине вкладки.<br />
+		&nbsp;&nbsp;Устанавливает стиль поведения или отображения вкладок.<br />
+		&nbsp;&nbsp;Первый аргумент style - один из стилей в таблице gui.style_tabs. Некоротые стили имеют смысл только при активных других стилях.<br />
+		&nbsp;&nbsp;Второй аргумент указывает логическое значение - включить или отключить стиль.<br />
+		&nbsp;&nbsp;Пример см. в файле "GUI example TABS.lua"<br />
 </p></td></tr>
 
 </table>
@@ -1866,6 +1866,20 @@ end
 
 <tr><td>
 	<p class="head">
+		<dfn id="wnd:set_tiptext">wnd:set_tiptext(ctrlID, "tiptext", [optCaption = ''], [optBoolBaloon = false], [optBoolCloseBtn = false], [optIconType = 0])</dfn>
+	</p>
+	<p>
+		<b>Описание:</b><br />
+		&nbsp;&nbsp;Добавляет для виджета с идентификатором ctrlID неуправляемое всплывающее окно подсказки с указанным текстом. Для создания изменяемой подсказки см. метод <a href="#wnd:add_tooltip">wnd:add_tooltip</a>.<br />
+		&nbsp;&nbsp;Опциональные аргументы: "optCaption" - заголовок (по умолчанию пустой),<br />
+		&nbsp;&nbsp;optBoolBaloon - стиль окна подсказки Baloon (по умолчанию false),<br />
+		&nbsp;&nbsp;optBoolCloseBtn - кнопка закрытия для стиля Baloon (по умолчанию false),<br />
+		&nbsp;&nbsp;optIconType - инонка окна подсказки для стиля Baloon (значения от 0 до 6, по умолчанию 0)<br />
+		</p>
+</td></tr>
+
+<tr><td>
+	<p class="head">
 		<dfn id="wnd:add_tooltip">wnd:add_tooltip(ctrlID, [bOptBaloonStyle = false])</dfn>
 	</p>
 	<p>
@@ -1941,6 +1955,15 @@ end
 	<p>
 		<b>Описание:</b><br />
 		&nbsp;&nbsp;Задаёт выравнивание текста.<br />
+</p></td></tr>
+
+<tr><td>
+	<p class="head">
+		<dfn id="tdc:set_bkmode">tdc:set_bkmode([bOptOpaque=0])</dfn>
+	</p>
+	<p>
+		<b>Описание:</b><br />
+		&nbsp;&nbsp;Задаёт режим отрисовки заднего фона текста. 0 - прозрачный(по умолчанию), 1 - текущий цвет фона.<br />
 </p></td></tr>
 
 <tr><td>

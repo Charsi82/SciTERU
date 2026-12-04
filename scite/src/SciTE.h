@@ -9,12 +9,12 @@
 #define SCITE_H
 
 // Version numbers and dates
-#define VERSION_SCITE "5.6.8"
-#define VERSION_WORDS 5, 6, 8, 0
-#define COPYRIGHT_DATES "December 1998-October 2026"
+#define VERSION_SCITE "5.7.0"
+#define VERSION_WORDS 5, 7, 0, 0
+#define COPYRIGHT_DATES "December 1998-December 2026"
 #define COPYRIGHT_YEARS "1998-2026"
-#define VERSION_SCINTILLA "5.6.8"
-#define VERSION_LEXILLA "5.5.5"
+#define VERSION_SCINTILLA "5.7.0"
+#define VERSION_LEXILLA "5.6.0"
 
 // Menu IDs.
 // These are located 100 apart. No one will want more than 100 in each menu ;)

@@ -1,4 +1,4 @@
-// twl_splitter.cpp
+﻿// twl_splitter.cpp
 #include <Windows.h>
 #include <list> 
 #include <string>
@@ -9,37 +9,29 @@
 #include "twl_splitter.hpp"
 
 Point TSplitterB::m_start{};
+extern COLORREF SplitterColor;
 
 TSplitterB::TSplitterB(TWin* parent, TWin* control, int thick /* = 3*/)
-	: TEventWindow(nullptr, parent, 0, true),
-	m_split(0), m_new_size(0),
-	m_line_visible(false), m_down(false), m_line_dc(NULL),
-	m_control(control), m_form(parent)
+	: TEventWindow(nullptr, parent, 0, true), m_control(control), m_form(parent)
 {
 	// we take our alignment from the control which we're abutting...
-	align(control->align());
-	if (align() == Alignment::alLeft || align() == Alignment::alRight)
-	{
-		m_cursor = CursorType::SIZE_HORZ;
-		m_vertical = false;
-		resize(thick, 0);
-	}
-	else
-	{
-		m_cursor = CursorType::SIZE_VERT;
-		m_vertical = true;
-		resize(0, thick);
-	}
+	align(control->align(), thick);
+	m_vertical = !(align() == Alignment::alLeft || align() == Alignment::alRight);
+}
+
+void TSplitterB::update_cursor()
+{
+	cursor(m_vertical ? CursorType::SIZE_VERT : CursorType::SIZE_HORZ);
 }
 
 void TSplitterB::mouse_down(Point& pt)
 {
 	m_start = pt;
-	cursor(m_cursor);
+	update_cursor();
 
 	// allocate ourselves a DC to draw the line, and draw it. 
-	update_size(pt.x, pt.y);
-	m_line_dc = ::GetDCEx((HWND)m_form->handle(), 0, DCX_CACHE | DCX_CLIPSIBLINGS | DCX_LOCKWINDOWUPDATE);
+	update_size((short)pt.x, (short)pt.y);
+	m_line_dc = ::GetDCEx(m_form->handle(), {}, DCX_CACHE | DCX_CLIPSIBLINGS | DCX_LOCKWINDOWUPDATE);
 	draw_line();
 
 	// capture the mouse
@@ -49,24 +41,24 @@ void TSplitterB::mouse_down(Point& pt)
 
 void TSplitterB::mouse_move(Point& pt)
 {
-	cursor(m_cursor);
+	update_cursor();
 	if (m_down)
 	{
 		draw_line();
-		update_size(pt.x, pt.y);
+		update_size((short)pt.x, (short)pt.y);
 		draw_line();
 	}
 }
 
 void TSplitterB::mouse_up(Point& pt)
 {
-	Rect rt;
 	// release the mouse
 	m_down = false;
 	mouse_capture(false);
 
+	Rect rt;
 	m_control->get_rect(rt, true);
-	int w = rt.right - rt.left, h = rt.bottom - rt.top;
+	int w = rt.width(), h = rt.height();
 	switch (align())
 	{
 	case Alignment::alLeft:
@@ -86,17 +78,18 @@ void TSplitterB::mouse_up(Point& pt)
 		rt.top += (h - m_new_size);
 		h = m_new_size;
 		break;
+
 	default:
 		break;
 	}
 	if (m_line_visible) draw_line();
-	::ReleaseDC((HWND)m_form->handle(), m_line_dc);
+	::ReleaseDC(m_form->handle(), m_line_dc);
 	rt.right = rt.left + w;
 	rt.bottom = rt.top + h;
 	on_resize(rt);
 }
 
-void TSplitterB::on_resize(const Rect& rt)
+void TSplitterB::on_resize(const Rect& rt) const
 {
 	m_control->resize(rt);
 }
@@ -107,36 +100,55 @@ void TSplitterB::update_size(short xx, short yy)
 		m_split = yy - m_start.y;
 	else
 		m_split = xx - m_start.x;
-	int size = 0, w = m_control->width(), h = m_control->height();
+
 	switch (align())
 	{
-	case Alignment::alLeft:  size = w + m_split; break;
-	case Alignment::alRight: size = w - m_split; break;
-	case Alignment::alTop:   size = h + m_split; break;
-	case Alignment::alBottom:size = h - m_split; break;
-	default: break;
+	case Alignment::alLeft:  m_new_size = m_control->width() + m_split; break;
+	case Alignment::alRight: m_new_size = m_control->width() - m_split; break;
+	case Alignment::alTop:   m_new_size = m_control->height() + m_split; break;
+	case Alignment::alBottom:m_new_size = m_control->height() - m_split; break;
+	default: m_new_size = 0; break;
 	}
-	m_new_size = size;
+
 }
 
 void TSplitterB::draw_line()
 {
 	Rect rt;
 	get_rect(rt, true);
-	int W = rt.width(), H = rt.height();
+	int w = rt.width();
+	int h = rt.height();
 	m_line_visible = !m_line_visible;
-	if (!m_vertical)
-		rt.left += m_split;
-	else
+	if (m_vertical)
 		rt.top += m_split;
-	::PatBlt(m_line_dc, rt.left, rt.top, W, H, PATINVERT);
+	else
+		rt.left += m_split;
+
+	//::PatBlt(m_line_dc, rt.left, rt.top, w, h, PATINVERT);
+	const byte r = 255-GetRValue(SplitterColor);
+	const byte g = 255-GetGValue(SplitterColor);
+	const byte b = 255-GetBValue(SplitterColor);
+	auto brush = CreateSolidBrush(RGB(r,g,b));
+	SelectObject(m_line_dc, brush);
+	::PatBlt(m_line_dc, rt.left, rt.top, w, h, PATINVERT);
+	DeleteObject(brush);
+}
+
+#include "twl_tdc.hpp"
+void TSplitterB::paint(TDC* dc)
+{
+	Rect rt(this);
+	dc->set_pen(SplitterColor, 1, PS_SOLID);
+	dc->rectangle(rt);
 }
 
 TSplitter::TSplitter(TEventWindow* parent, TWin* control)
 	: TSplitterB(parent, control)
-{}
+{
+	parent->add(this);
+}
 
-void TSplitter::on_resize(const Rect& rt)
+void TSplitter::on_resize(const Rect& rt) const
 {
 	TSplitterB::on_resize(rt);
 	m_form->send_msg(WM_SIZE);

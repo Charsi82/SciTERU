@@ -1,8 +1,8 @@
-// TToolTip
+﻿// TToolTip
 //////////////////////////////
 
 #include <Windows.h>
-#include <CommCtrl.h>
+//#include <CommCtrl.h>
 #include <Uxtheme.h> // SetWindowTheme
 #include <string>
 #include <vector>

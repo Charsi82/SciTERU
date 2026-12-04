@@ -159,28 +159,33 @@ local function LineUnComment()
 	if iDEBUG then print ("Line UnComment") end
 	if comment_block == "" then
 		print_fail("! Отсутствует параметр ".."comment.block."..lexer)
-	else
-		local cur_pos = editor.CurrentPos
-		local text_line = editor:GetCurLine()
-		local comment_pos = string.find(text_line,Pattern(comment_block).."~? ?", 1)
-		if not comment_pos then
-			comment_block = comment_block:lower() -- BAT: REM -> rem
-			comment_pos = string.find(text_line,Pattern(comment_block).."~? ?", 1)
-			if not comment_pos then print_fail("! xComment: LineUnComment() failed with '"..comment_block.."'") end
+		return
+	end
+	local cur_pos = editor.CurrentPos
+	local text_line = editor:GetCurLine()
+	local comment_pos = string.find(text_line,Pattern(comment_block).."~? ?", 1)
+	if not comment_pos then
+		comment_block = comment_block:lower() -- batch: REM -> rem
+		comment_pos = string.find(text_line,Pattern(comment_block).."~? ?", 1)
+		if comment_pos==nil and props['Language']=="batch" then
+			comment_pos = string.find(text_line,"^%:%: ?")
+			if not comment_pos then return print_fail("! xComment: LineUnComment() failed with '"..comment_block.."'") end
+			comment_block = "::"
 		end
-		local line_uncomment = string.gsub(text_line,Pattern(comment_block).."~? ?","",1)
-		local line_pos_start = editor:PositionFromLine(line_sel_start)
+		if not comment_pos then return print_fail("! xComment: LineUnComment() failed with '"..comment_block.."'") end
+	end
+	local line_uncomment = string.gsub(text_line,Pattern(comment_block).."~? ?","",1)
+	local line_pos_start = editor:PositionFromLine(line_sel_start)
 -- 		local line_pos_end = line_pos_start + string.len(text_line)
-		local line_pos_end = editor.LineEndPosition[line_sel_start]
-		local eol = text_line:match("([\r\n]?[\r\n])$")
-		if eol then line_pos_end = line_pos_end + #eol end
-		editor:SetSel(line_pos_start, line_pos_end)
-		editor:ReplaceSel(line_uncomment)
-		if comment_pos and cur_pos > (line_pos_start + comment_pos) then
-			editor:GotoPos(cur_pos - string.len(text_line) + string.len(line_uncomment))
-		else
-			editor:GotoPos(cur_pos)
-		end
+	local line_pos_end = editor.LineEndPosition[line_sel_start]
+	local eol = text_line:match("([\r\n]?[\r\n])$")
+	if eol then line_pos_end = line_pos_end + #eol end
+	editor:SetSel(line_pos_start, line_pos_end)
+	editor:ReplaceSel(line_uncomment)
+	if comment_pos and cur_pos > (line_pos_start + comment_pos) then
+		editor:GotoPos(cur_pos - string.len(text_line) + string.len(line_uncomment))
+	else
+		editor:GotoPos(cur_pos)
 	end
 end
 
@@ -190,24 +195,28 @@ local function BlockUnComment()
 	if iDEBUG then print ("Block UnComment") end
 	if comment_block == "" then
 		print_fail("! Отсутствует параметр ".."comment.block."..lexer)
-	else
-		local text_uncomment = ""
-		for i = line_sel_start, line_sel_end-1 do
-			local text_line = editor:GetLine(i)
-			local line_uncomment, cnt = string.gsub(text_line,Pattern(comment_block).."~? ?","",1)
-			if cnt == 0 then
-				line_uncomment, cnt = string.gsub(text_line,Pattern(comment_block:lower()).."~? ?","",1)
-				if cnt == 0 then print_fail("! xComment: BlockUnComment() failed with '"..comment_block.."'") end
-			end
-			text_uncomment = text_uncomment..line_uncomment
-			if line_uncomment ~= text_line then
-				sel_end = sel_end - string.len(text_line) + string.len(line_uncomment)
-			end
-		end
-		editor:ReplaceSel(text_uncomment)
-		-- восстанавливаем выделение
-		editor:SetSel(sel_start, sel_end)
+		return
 	end
+	
+	local text_uncomment = ""
+	for i = line_sel_start, line_sel_end-1 do
+		local text_line = editor:GetLine(i)
+		local line_uncomment, cnt = string.gsub(text_line,Pattern(comment_block).."~? ?","",1)
+		if cnt == 0 then
+			line_uncomment, cnt = string.gsub(text_line,Pattern(comment_block:lower()).."~? ?","",1)
+			if props['Language']=="batch" then
+				line_uncomment, cnt = string.gsub(text_line,"%:%:~? ?","",1)
+			end
+			if cnt == 0 then return print_fail("! xComment: BlockUnComment() failed with '"..comment_block.."'") end
+		end
+		text_uncomment = text_uncomment..line_uncomment
+		if line_uncomment ~= text_line then
+			sel_end = sel_end - string.len(text_line) + string.len(line_uncomment)
+		end
+	end
+	editor:ReplaceSel(text_uncomment)
+	-- восстанавливаем выделение
+	editor:SetSel(sel_start, sel_end)
 end
 
 --------------------------------------------------

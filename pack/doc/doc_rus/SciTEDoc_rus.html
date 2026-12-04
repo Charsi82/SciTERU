@@ -2507,6 +2507,11 @@ strip.trailing.spaces.$(file.patterns.yaml)=0</div></td>
 		</tr>
 		
 		<tr>
+			<td><dfn><a name="lexer.cpp.digit.separator">lexer.cpp.digit.separator</a></dfn></td>
+			<td>Укажите, какой символ может использоваться для разделения цифр в числовых литералах. Значение «'» (по умолчанию) разрешает разделение с помощью одинарных кавычек. Значение «_» разрешает разделение с помощью символов подчеркивания. Пустое значение («») запрещает использование любых разделителей.</td>
+		</tr>
+		
+		<tr>
 			<td><dfn><a name="lexer.cpp.enable.preprocessor">lexer.cpp.enable.preprocessor</a></dfn></td>
 			<td>Установите значение <var>0</var>, чтобы отключить распознавание директив препроцессора.</td>
 		</tr>
@@ -2854,6 +2859,15 @@ strip.trailing.spaces.$(file.patterns.yaml)=0</div></td>
 		</td>
 		<td>
 			Установите значение <var>1</var>, чтобы включить подсветку escape-последовательностей в строках.
+		</td>
+	</tr>
+	
+	<tr>
+		<td>
+			<dfn><a name="lexer.r.unicode.identifiers">lexer.r.unicode.identifiers</a></dfn>
+		</td>
+		<td>
+			Установите значение <var>0</var>, чтобы не распознавать идентификаторы Unicode в R.
 		</td>
 	</tr>
 

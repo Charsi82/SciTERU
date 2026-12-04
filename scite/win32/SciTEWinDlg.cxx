@@ -1,4 +1,4 @@
-// SciTE - Scintilla based Text Editor
+﻿// SciTE - Scintilla based Text Editor
 /** @file SciTEWinDlg.cxx
  ** Dialog code for the Windows version of the editor.
  **/
@@ -1224,6 +1224,12 @@ void SciTEWin::UIClosed() {
 	UpdateStatusBar(false);
 	SizeSubWindows();
 	WindowSetFocus(wEditor);
+#ifdef RB_MOVETOCARET
+	// раскрываем спойлеры
+	wEditor.EnsureVisibleEnforcePolicy(GetCurrentLineNumber());
+	// прокручиваем до центра строку с кареткой
+	wEditor.VerticalCentreCaret();
+#endif // RB_MOVETOCARET
 }
 
 #ifdef RB_HFS

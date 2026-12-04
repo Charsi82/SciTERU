@@ -8,7 +8,6 @@
 #include <cstdlib>
 #include <cassert>
 #include <cstring>
-#include <cctype>
 #include <cstdio>
 #include <cstdarg>
 
@@ -248,72 +247,6 @@ Sci_Position SCI_METHOD LexerBatch::WordListSet(int n, const char *wl) {
 	}
 	return firstModification;
 }
-
-#ifdef RB_LEX_BATCH_EXP
-namespace {
-	//!-start-[BatchLexerImprovement]
-	// Tests for Environment Variable simbol
-	bool IsEnvironmentVar(char ch) noexcept
-	{
-		return isalpha(ch) || Is0To9(ch) || (ch == '_');
-	}
-
-	// Tests for BATCH Variable simbol
-	bool IsBatchVar(char ch) noexcept
-	{
-		return isalpha(ch) || Is0To9(ch);
-	}
-
-	// Find length of BATCH Variable with modifier (%~...) or return 0
-	Sci_PositionU GetBatchVarLen(std::string_view wordBuffer, Sci_PositionU wbl)
-	{
-		if (wbl > 2 && wordBuffer[0] == '%' && wordBuffer[1] == '~') {
-			wordBuffer.remove_prefix(2);
-			if (wbl > 5 && wordBuffer[0] == '$' && isalpha(wordBuffer[1])) {
-				size_t l = 2;
-				while (IsEnvironmentVar(wordBuffer[l])) l++;
-				if (wordBuffer[l] == ':' && IsBatchVar(wordBuffer[l + 1]))
-					return l + 4;
-			}
-			else
-				if (wbl > 7 && 0 == CompareNCaseInsensitive(wordBuffer.data(), "dp$", 3) &&
-					isalpha(wordBuffer[3])) {
-					size_t l = 4;
-					while (IsEnvironmentVar(wordBuffer[l])) l++;
-					if (wordBuffer[l] == ':' && IsBatchVar(wordBuffer[l + 1]))
-						return l + 4;
-				}
-				else
-					if (wbl > 6 && 0 == CompareNCaseInsensitive(wordBuffer.data(), "ftza", 4) &&
-						IsBatchVar(wordBuffer[4])) {
-						return 7;
-					}
-					else
-						if (wbl > 4 &&
-							(0 == CompareNCaseInsensitive(wordBuffer.data(), "dp", 2) ||
-								0 == CompareNCaseInsensitive(wordBuffer.data(), "nx", 2) ||
-								0 == CompareNCaseInsensitive(wordBuffer.data(), "fs", 2)) &&
-							IsBatchVar(wordBuffer[2])) {
-							return 5;
-						}
-						else
-							if (wbl > 3 &&
-								AnyOf(wordBuffer[0],
-									'f', 'd', 'p', 'n', 'x', 's', 'a', 't', 'z',
-									'F', 'D', 'P', 'N', 'X', 'S', 'A', 'T', 'Z')
-								&& IsBatchVar(wordBuffer[1])) {
-								return 4;
-							}
-							else
-								if (IsBatchVar(wordBuffer[0])) {
-									return 3;
-								}
-		}
-		return 0;
-	}
-}
-	//!-end-[BatchLexerImprovement]
-#endif // RB_LEX_BATCH_EXP
 
 void LexerBatch::Lex(Sci_PositionU startPos, Sci_Position length, int, Scintilla::IDocument *pAccess) {
 	LexAccessor styler(pAccess);
@@ -700,7 +633,11 @@ void LexerBatch::Lex(Sci_PositionU startPos, Sci_Position length, int, Scintilla
 						// Skip next spaces
 						SkipSpace(cmdLoc, lineBuffer);
 						// Colorize Comparison Operator
+#ifdef RB_LEX_BATCH_COLORS
+						if (continueProcessing && isNotAssigned)
+#else
 						if (continueProcessing)
+#endif // RB_LEX_BATCH_COLORS
 							styler.ColourTo(startLine + wordStart + 1, SCE_BAT_OPERATOR);
 						else
 							styler.ColourTo(startLine + wordStart + 1, SCE_BAT_DEFAULT);
@@ -728,13 +665,13 @@ void LexerBatch::Lex(Sci_PositionU startPos, Sci_Position length, int, Scintilla
 							continueProcessing = true;
 							isNotAssigned=false;
 						}
-#ifdef RB_LEX_BATCH_FOLD
+#ifdef RB_LEX_BATCH_COLORS
 						//!-change-[BatchLexerImprovement]
 						//! fix brackets colorize
-						if (/*!inString ||*/ AnyOf(first, ')', '(') && !textQuoted(lineBuffer, wordStart)) //!-add-[BatchLexerImprovement]
+						if (AnyOf(first, ')', '(') && !textQuoted(lineBuffer, wordStart)) //!-add-[BatchLexerImprovement]
 							styler.ColourTo(startLine + wordStart, SCE_BAT_OPERATOR);
 						else
-#endif // RB_LEX_BATCH_FOLD
+#endif // RB_LEX_BATCH_COLORS
 						// Colorize Other Operators
 						// Do not Colorize Parenthesis, quoted text and escaped operators
 						if ((!AnyOf(first, ')', '(')
@@ -787,28 +724,25 @@ void LexerBatch::Lex(Sci_PositionU startPos, Sci_Position length, int, Scintilla
 		const Sci_PositionU endPos = startPos + length;
 		int currLevel = SC_FOLDLEVELBASE;
 		if (currLine > 0)
-			currLevel = styler.LevelAt(currLine - 1) >> 16;
+			currLevel = FoldLevelStart(styler.LevelAt(currLine - 1));
 		int nextLevel = currLevel;
+		char chNext = styler[startPos];
 		for (Sci_PositionU i = startPos; i < endPos; i++) {
-			const char curr = styler.SafeGetCharAt(i);
-			const char next = styler.SafeGetCharAt(i + 1);
-			const bool atEOL = (curr == '\r' && next != '\n') || (curr == '\n');
+			const char ch = chNext;
+			chNext = styler.SafeGetCharAt(i + 1);
+			const bool atEOL = (ch == '\r' && chNext != '\n') || (ch == '\n');
 			if (styler.StyleAt(i) == SCE_BAT_OPERATOR) {
-				if (curr == '(') {
+				if (ch == '(') {
 					nextLevel++;
 				}
-				else if (curr == ')') {
+				else if (ch == ')') {
 					nextLevel--;
 				}
 			}
 			if (atEOL || i == (endPos - 1)) {
-				int level = currLevel | nextLevel << 16;
-				if (nextLevel > currLevel) {
-					level |= SC_FOLDLEVELHEADERFLAG;
-				}
-				if (level != styler.LevelAt(currLine)) {
-					styler.SetLevel(currLine, level);
-				}
+				int level = FoldLevelForCurrentNext(currLevel, nextLevel) |
+					FoldLevelFlags(currLevel, nextLevel, false);
+				styler.SetLevelIfDifferent(currLine, level);
 				currLine++;
 				currLevel = nextLevel;
 			}
